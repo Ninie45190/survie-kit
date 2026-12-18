@@ -206,33 +206,6 @@ a.mrow{text-decoration:none}
 .call.hot{background:var(--bad);color:#fff;padding:16px 4px}.call.hot b{font-size:2rem}.call.hot span{display:block;font-weight:700}.call.hot small{color:#fff;opacity:.9}
 .u-eu{margin:6px 4px 0;font-size:.88rem;color:var(--mut);text-align:center}.u-eu a{font-weight:700}
 .stat.wide{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px}.stat.wide span{text-align:right}
-
-/* ===== Styles d'affichage : A tableau de bord, B carnet, C tuiles ===== */
-.skinsw{margin:0 0 12px}.skinsw small{display:block;color:var(--mut);font-size:.72rem;margin:0 4px 4px}.skinsw .pseg{margin:0}.skinsw .pseg button{padding:8px 2px;font-size:.78rem}
-body.sk-a{--bg:#131a24;--card:#1f2a3a;--card2:#2a384c;--tx:#e8edf3;--mut:#8fa1b5;--ac:#ef9f27;--acx:#1a1000;--bad:#f07a74;--ok:#5dcaa5;--mid:#ef9f27;--line:#34465c;--r:16px;--sh:none;--tint:#2a384c;--btn:#e8edf3;--btnx:#131a24}
-body.sk-b{--bg:#f6f0e4;--card:#fbf6ea;--card2:#ece3cf;--tx:#2b2a26;--mut:#6b665b;--ac:#b3402a;--acx:#fff;--bad:#b3402a;--ok:#4d7a45;--mid:#b9852a;--line:#d8cfba;--r:6px;--sh:none;--tint:#f1e6d0;--btn:#2b2a26;--btnx:#f6f0e4}
-body.sk-b h1,body.sk-b h2,body.sk-b h3,body.sk-b .top b{font-family:Georgia,"Iowan Old Style",serif;font-weight:600}
-body.sk-b .card,body.sk-b .blk{border:0.5px solid var(--line)}
-body.sk-c{--bg:#fff;--card:#f3f4f6;--card2:#e5e7eb;--tx:#12161c;--mut:#5b6472;--ac:#a32d2d;--acx:#fff;--r:26px;--sh:none;--btn:#12161c;--btnx:#fff}
-body.sk-a .agrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
-body.sk-a .agrid .stat{margin:0;padding:14px}body.sk-a .agrid .stat b{font-size:1.7rem}
-body.sk-a .sos-hero{padding:14px 16px;margin-bottom:12px}
-.bhello{font-size:2rem;margin:6px 0 0}.bsub{color:var(--mut);margin:2px 0 14px;font-size:1.05rem}
-.bsos{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:1.5px solid var(--bad);color:var(--bad);border-radius:var(--r);padding:14px 16px;font-weight:700;font-size:1.05rem;cursor:pointer;margin-bottom:6px}
-.bh{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:20px 0 6px;font-family:var(--font-sans,inherit)!important;font-weight:600!important}
-body.sk-b .blist .todo{background:none;border-radius:0;border-top:0.5px solid var(--line);box-shadow:none;margin:0;padding:10px 2px}
-.bpills{display:flex;gap:8px;flex-wrap:wrap}.bpills button{background:none;border:0.5px solid var(--line);color:var(--tx);border-radius:99px;padding:8px 14px;font-weight:600;cursor:pointer}
-.bcalls{margin:0;line-height:2}.bcalls a{color:var(--tx);text-decoration:none;border-bottom:1px solid var(--line)}
-body.sk-b nav{border-radius:10px}body.sk-b nav button{border-radius:8px}
-.csos{width:100%;background:#a32d2d;color:#fff;border:0;border-radius:var(--r);padding:26px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;margin-bottom:12px}
-.csos .se{font-size:2.2rem;line-height:1}.csos b{font-size:1.5rem}
-.ctiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
-.tile{border-radius:var(--r);padding:22px 10px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
-.tile .ti2{font-size:2rem;line-height:1.1}.tile b{font-size:1.15rem}.tile small{font-size:.85rem;opacity:.85}
-.tile.t1{background:#e1f5ee;color:#085041}.tile.t2{background:#e6f1fb;color:#0c447c}.tile.t3{background:#faeeda;color:#633806}.tile.t4{background:#eeedfe;color:#3c3489}
-body.sk-c .cdet{background:var(--card);border-radius:var(--r);padding:14px 16px;margin-bottom:12px}
-body.sk-c .cdet summary{font-size:1.05rem}
-body.sk-c .calls .call.hot b{font-size:2.1rem}
 </style>
 </head>
 <body>
@@ -12765,7 +12738,7 @@ function renderNav(){const t=S.ui.tab,sub=SUB[t],inPrep=PREP.some(x=>x[0]===t);i
    +(sub||t==='urg'?'':'<button class="gear" data-act="tab" data-k="more" aria-label="Plus">⚙️</button>');
   setNet()}
 function render(){clearTimers();renderNav();const v=views[S.ui.tab]||views.home;$('#view').innerHTML=(typeof prepBar==='function'?prepBar():'')+(typeof stockBanner==='function'?stockBanner():'')+v();if(typeof updateBadge==='function')updateBadge();(after[S.ui.tab]||(()=>{}))();window.scrollTo(0,0);applyTheme()}
-function applyTheme(){document.body.classList.remove('dark','red','stealth','urgmode','sk-a','sk-b','sk-c');{const k=S.ui.skin;if(/^[abc]$/.test(k||'')&&!S.ui.stealth&&S.ui.theme!=='red'&&S.ui.tab!=='urg')document.body.classList.add('sk-'+k)}if(S.ui.stealth)document.body.classList.add('stealth');else{if(S.ui.theme==='dark'||S.ui.theme==='red')document.body.classList.add(S.ui.theme);if(S.ui.tab==='urg'&&S.ui.theme==='light')document.body.classList.add('urgmode')}
+function applyTheme(){document.body.classList.remove('dark','red','stealth','urgmode');if(S.ui.stealth)document.body.classList.add('stealth');else{if(S.ui.theme==='dark'||S.ui.theme==='red')document.body.classList.add(S.ui.theme);if(S.ui.tab==='urg'&&S.ui.theme==='light')document.body.classList.add('urgmode')}
   const m=$('meta[name=theme-color]');if(m)m.content=S.ui.stealth||S.ui.tab==='urg'||S.ui.theme==='red'?'#000000':S.ui.theme==='dark'?'#0c0e11':'#f5f6f8'}
 function setNet(){const e=$('#net'),on=navigator.onLine;if(!e)return;e.textContent=on?'🟢 En ligne':'📴 Hors ligne';e.className='net'+(on?'':' off')}
 addEventListener('online',setNet);addEventListener('offline',setNet);
@@ -12780,7 +12753,7 @@ const bindVal=(p)=>{let o=S;for(const k of p.split('.'))o=(o||{})[k];return esc(
 acts.tab=a=>{S.ui.tab=a.dataset.k;save();render()};
 
 /* ================= ACCUEIL ================= */
-const views={},after={};let HD={};
+const views={},after={};
 views.home=()=>{const c=calc(),cb=calc('sac'),cv=calc('voiture'),sc=score(),t=Math.max(1,+S.profile.targetDays||3),al=[];
   if(c.expired)al.push(['','bad',`${c.expired} produit(s) <b>périmé(s)</b> non comptés dans l'autonomie`,'stocks']);
   if(c.soon)al.push(['','w',`${c.soon} produit(s) à consommer <b>sous 30 jours</b>`,'stocks']);
@@ -12804,7 +12777,6 @@ views.home=()=>{const c=calc(),cb=calc('sac'),cv=calc('voiture'),sc=score(),t=Ma
   const pri={bad:0,w:1,i:2},todo=al.slice().sort((x,y)=>(pri[x[1]]??2)-(pri[y[1]]??2)),shown=S.ui.allTodo?todo:todo.slice(0,4);
   const days=Math.min(c.foodDays,c.waterDays),dp=Math.min(1,days/t),bp=bagPct(),limit=c.waterDays<=c.foodDays?'l\'eau':'la nourriture';
   const row=a=>`<div class="todo ${a[1]==='bad'?'bad':a[1]==='w'?'w':'i'}" data-act="homeGo" data-t="${a[3]}" data-w="${a[4]||''}"><span class="dot"></span><div>${a[2]}</div><i>›</i></div>`;
-  HD={c,cb,cv,days,t,dp,bp,todo,row,limit};
   return `<button class="sos-hero" data-act="sosOpen"><span class="se">🚨</span><span><b>Urgence en cours</b><small>Que faire, étape par étape</small></span></button>
   <div class="duo">
    <div class="stat" data-act="homeGo" data-t="stocks" data-w="maison"><small>🏠 Maison</small><b style="color:${colFor(dp)}">${fmt(days)} j</b><span>d'autonomie · objectif ${t} j${days<t?' · limité par '+limit:''}</span><div class="bar"><i style="width:${Math.round(dp*100)}%;background:${colFor(dp)}"></i></div></div>
@@ -13645,38 +13617,6 @@ acts.carFoodKit=()=>{const pe=Math.max(1,+S.profile.people||1),sn=carS(),kit=sn=
 function rdvBox(){const P=S.plan,r=(n,v,h)=>`<div class="todo ${v?'i':'w'}" style="cursor:default"><span class="dot"></span><div><b>Lieu n°${n}</b> (${h}) : ${v?esc(v):'<span class="muted">pas encore défini</span>'}</div></div>`;
   return `<div class="alert ${P.rdv1&&P.rdv2?'i':'w'}"><b>📍 Mes lieux de rendez-vous</b>${r(1,P.rdv1,'près de chez moi')}${r(2,P.rdv2,'hors du quartier')}<button class="btn s g" data-act="tab" data-k="plan" style="margin-top:8px">${P.rdv1&&P.rdv2?'Modifier':'Les définir'} (Plan & infos)</button></div>`}
 {const _v=views.guides;views.guides=()=>_v().replace('<!--RDV-->',rdvBox())}
-/* ================= STYLES D'AFFICHAGE : Actuel, A Tableau de bord, B Carnet, C Tuiles ================= */
-const SKINS=[['actuel','Actuel'],['a','A · Tableau'],['b','B · Carnet'],['c','C · Tuiles']];
-acts.skin=a=>{S.ui.skin=a.dataset.k;save();render()};
-const skinSwitch=()=>`<div class="skinsw"><small>🎨 Style de l'appli</small><div class="pseg">${SKINS.map(([k,l])=>`<button class="${(S.ui.skin||'actuel')===k?'on':''}" data-act="skin" data-k="${k}">${l}</button>`).join('')}</div></div>`;
-{const _h=views.home;views.home=()=>{const base=_h(),sk=S.ui.skin||'actuel';if(!/^[abc]$/.test(sk))return skinSwitch()+base;
-  const {c,cb,cv,days,t,dp,bp,todo,row}=HD,vi=carItems(),vdone=vi.filter(g=>(+g.car||0)>=(+g.tcar)).length,sn=carS()==='hiver'?'hiver':'été',n=todo.length,
-   calls=NUMS.slice(0,3),
-   news=`<div class="menu" style="margin-top:14px"><button class="mrow" data-act="tab" data-k="news"><span class="mi">📰</span><span><b>S'informer</b><small>Radio, vigilance, préfecture, actualité</small></span><i>›</i></button></div>`,
-   foot=`<p class="small muted foot">🔒 Données sur cet appareil uniquement. Pensez à faire une sauvegarde (Plus › Plan & infos).</p>`,
-   tile=(cls,t2,w,ico,ttl,sub)=>`<div class="tile ${cls}" data-act="homeGo" data-t="${t2}" data-w="${w||''}"><span class="ti2">${ico}</span><b>${ttl}</b><small>${sub}</small></div>`;
-  const vsub=vi.length?`${vdone}/${vi.length} · kit ${sn}`:'à préparer';
-  if(sk==='a')return skinSwitch()+`<button class="sos-hero" data-act="sosOpen"><span class="se">🚨</span><span><b>Urgence en cours</b><small>15 · 17 · 18</small></span></button>
-   <div class="agrid">
-    <div class="stat" data-act="homeGo" data-t="stocks" data-w="maison"><small>🏠 Maison</small><b style="color:${colFor(dp)}">${fmt(days)} j</b><div class="bar"><i style="width:${Math.round(dp*100)}%;background:${colFor(dp)}"></i></div></div>
-    <div class="stat" data-act="homeGo" data-t="bag"><small>🎒 Sac</small><b style="color:${colFor(bp)}">${Math.round(bp*100)} %</b><div class="bar"><i style="width:${Math.round(bp*100)}%;background:${colFor(bp)}"></i></div></div>
-    <div class="stat" data-act="homeGo" data-t="gear" data-w="voiture"><small>🚗 Voiture</small><b>${vi.length?vdone+'/'+vi.length:'–'}</b><div class="bar"><i style="width:${vi.length?Math.round(vdone/vi.length*100):0}%;background:var(--mid)"></i></div></div>
-    <div class="stat" data-act="todoAll"><small>⚠️ À faire</small><b style="color:${n?'var(--bad)':'var(--ok)'}">${n}</b><span>${n?'voir la liste':'tout est à jour'}</span></div>
-   </div>
-   <section class="blk"><h2>À faire d'abord</h2>${n?todo.slice(0,S.ui.allTodo?n:3).map(row).join(''):'<p class="ok-line">✅ Tout est à jour.</p>'}${n>3?`<button class="link" data-act="todoAll">${S.ui.allTodo?'Voir moins':'Voir les '+(n-3)+' autres'}</button>`:''}</section>
-   <div class="calls">${calls.map(x=>`<a class="call hot" href="tel:${x[0]}"><b>${x[0]}</b><small>${x[1].replace(' / gendarmerie','')}</small></a>`).join('')}</div>`+news+foot;
-  if(sk==='b')return skinSwitch()+`<h1 class="bhello">Bonjour,</h1><p class="bsub">${days>=t?`Votre foyer tiendrait ${fmt(days)} jours.`:`Votre foyer tiendrait ${fmt(days)} jour(s) : l'objectif est de ${t}.`}</p>
-   <button class="bsos" data-act="sosOpen"><span>Urgence en cours</span><i>→</i></button>
-   <h3 class="bh">${n?'À faire':'Rien à faire'}</h3>${n?`<div class="blist">${todo.slice(0,S.ui.allTodo?n:5).map(row).join('')}</div>`:'<p class="ok-line">Tout est à jour.</p>'}${n>5?`<button class="link" data-act="todoAll">${S.ui.allTodo?'Voir moins':'Voir les '+(n-5)+' autres'}</button>`:''}
-   <h3 class="bh">Mes lieux</h3><div class="bpills"><button data-act="homeGo" data-t="stocks" data-w="maison">Maison · ${fmt(days)} j</button><button data-act="homeGo" data-t="bag">Sac · ${Math.round(bp*100)} %</button><button data-act="homeGo" data-t="gear" data-w="voiture">Voiture · ${sn}</button></div>
-   <h3 class="bh">Appeler</h3><p class="bcalls">${calls.map(x=>`<a href="tel:${x[0]}"><b>${x[0]}</b> ${x[1].replace(' / gendarmerie','')}</a>`).join(' · ')}</p>`+news+foot;
-  return skinSwitch()+`<button class="csos" data-act="sosOpen"><span class="se">🚨</span><b>Urgence</b></button>
-   <div class="ctiles">
-    ${tile('t1','stocks','maison','🏠','Maison',fmt(days)+' jours')}${tile('t2','bag','','🎒','Sac',Math.round(bp*100)+' %')}${tile('t3','gear','voiture','🚗','Voiture',vsub)}
-    <div class="tile t4" data-act="tab" data-k="guides"><span class="ti2">📖</span><b>Fiches</b><small>consignes</small></div>
-   </div>
-   <details class="more cdet"><summary><b>${n}</b> chose(s) à faire</summary>${todo.map(row).join('')||'<p class="ok-line">Tout est à jour.</p>'}</details>
-   <div class="calls">${calls.map(x=>`<a class="call hot" href="tel:${x[0]}"><b>${x[0]}</b><small>${x[1].replace(' / gendarmerie','')}</small></a>`).join('')}</div>`+news+foot}}
 /* ================= Démarrage ================= */
 setNet();render();
 if(window.visualViewport===undefined){}
