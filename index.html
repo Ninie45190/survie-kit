@@ -196,6 +196,8 @@ body.stealth .sosb,body.stealth nav,body.stealth .gear{display:none}body.stealth
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .chip:empty{display:none}
+
+a.mrow{text-decoration:none}
 </style>
 </head>
 <body>
@@ -12723,7 +12725,7 @@ function renderNav(){const t=S.ui.tab,sub=SUB[t],inPrep=PREP.some(x=>x[0]===t);i
   const n=typeof stockAlerts==='function'?stockAlerts().n:0;
   $('#nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${t===k||(k==='prep'&&inPrep)?'on':''}" data-act="tab" data-k="${k}"><span class="ni">${i}${k==='prep'&&n?`<span class="bdg">${n}</span>`:''}</span><span>${l}</span></button>`).join('');
   const title=sub?`${sub[0]} ${sub[1]}`:t==='urg'?'🚨 Urgence':inPrep?'📦 Préparer':t==='guides'?'📖 Fiches':'Survie';
-  $('#top').innerHTML=(sub?`<button class="back" data-act="tab" data-k="${t==='more'?'home':'more'}" aria-label="Retour">‹</button>`:'')+`<b>${title}</b>${t==='home'?'<span class="net" id="net"></span>':''}`
+  $('#top').innerHTML=(sub?`<button class="back" data-act="tab" data-k="${t==='more'?'home':t==='news'?(S.ui.newsFrom||'more'):'more'}" aria-label="Retour">‹</button>`:'')+`<b>${title}</b>${t==='home'?'<span class="net" id="net"></span>':''}`
    +(t==='urg'||t==='home'?'':`<button class="sosb" data-act="sosOpen" aria-label="Urgence">${sub?'🚨':'🚨 Urgence'}</button>`)
    +(sub||t==='urg'?'':'<button class="gear" data-act="tab" data-k="more" aria-label="Plus">⚙️</button>');
   setNet()}
@@ -12771,6 +12773,7 @@ views.home=()=>{const c=calc(),cb=calc('sac'),sc=score(),t=Math.max(1,+S.profile
   <section class="blk"><div class="row sp"><h2>À faire</h2>${todo.length?`<span class="chip">${todo.length}</span>`:''}</div>${todo.length?shown.map(row).join('')+(todo.length>4?`<button class="link" data-act="todoAll">${S.ui.allTodo?'Voir moins':'Voir les '+(todo.length-4)+' autres'}</button>`:''):'<p class="ok-line">✅ Tout est à jour.</p>'}</section>
   <section class="blk"><h2>Appeler</h2><div class="calls">${NUMS.slice(0,4).map(n=>`<a class="call" href="tel:${n[0]}"><b>${n[0]}</b><small>${n[1].replace(' / gendarmerie','').replace('Urgence européenne','Urgence')}</small></a>`).join('')}</div>
   <details class="more"><summary>Autres numéros</summary><div class="calls">${NUMS.slice(4).map(n=>`<a class="call" href="tel:${n[0]}"><b>${n[0]}</b><small>${n[1]}</small></a>`).join('')}</div></details></section>
+  <div class="menu" style="margin-bottom:14px"><button class="mrow" data-act="tab" data-k="news"><span class="mi">📰</span><span><b>S'informer</b><small>Radio, vigilance, préfecture, actualité</small></span><i>›</i></button></div>
   <p class="small muted foot">🔒 Données sur cet appareil uniquement. ${memOnly?'<b style="color:var(--bad)">⚠ Stockage indisponible : utilisez « Sauvegarder » (Plus › Plan & infos).</b>':'Pensez à faire une sauvegarde (Plus › Plan & infos).'}</p>`};
 acts.todoAll=()=>{S.ui.allTodo=!S.ui.allTodo;save();render()};
 acts.goGuide=a=>{S.ui.tab='guides';S.ui.gq=a.dataset.q;save();render()};
@@ -13446,6 +13449,7 @@ const SHORT={flood:'Inondation',quake:'Séisme',storm:'Tempête',siren:'Alerte, 
 const UGROUPS=[['Danger immédiat',['quake','flood','tsunami','wildfire','collapse','storm','siren','attack']],['Coincé·e ou sans rien',['car','blackout','water','cold','heat']],['Partir, retrouver les miens',['evac','reunite']]];
 function urgHome(){return `<a class="call-big" href="tel:112"><span class="cb-i">📞</span><span><b>Appeler le 112</b><small>Gratuit, même sans crédit</small></span></a>
   <div class="calls c3">${NUMS.slice(1,4).map(n=>`<a class="call" href="tel:${n[0]}"><b>${n[0]}</b><small>${n[1].replace(' / gendarmerie','')}</small></a>`).join('')}</div>
+  <button class="btn-unk" style="margin:4px 0 0" data-act="tab" data-k="news">📻 Lire / écouter les infos (réseau)</button>
   <h2 class="u-h">Que se passe-t-il ?</h2>
   ${UGROUPS.map(([t,l])=>`<h3 class="cat">${t}</h3><div class="etiles">${l.filter(k=>EV[k]).map(k=>`<button class="etile" data-act="evPick" data-k="${k}"><span class="ei">${EV[k].i}</span><b>${SHORT[k]||EV[k].t}</b></button>`).join('')}</div>`).join('')}
   <button class="btn-unk" data-act="evPick" data-k="triage">❓ Je ne sais pas ce qui se passe</button>`}
@@ -13467,6 +13471,39 @@ function urgSteps(ev){const e=EV[ev],P=S.plan,done=S.ui.done||{},nd=e.steps.filt
   <div class="row" style="margin-top:6px"><button class="btn g" data-act="evBack">← Autre situation</button><button class="btn g" data-act="evEnd">Terminer l'urgence</button></div>`}
 /* Fiches : consignes négatives en rouge */
 GUIDES.forEach(g=>{g.h=g.h.replace(/<li>(?=(<b>)?(Ne |N'|Pas |Jamais|Éviter))/g,'<li class="no">')});
+/* ================= S'INFORMER : liens officiels et actualité (réseau requis) =================
+   Aucune requête n'est faite par l'appli : ce sont de simples liens qui s'ouvrent dans le navigateur. */
+SUB.news=['📰','S\'informer'];
+PLUS.unshift(['news','📰','S\'informer','Radio, vigilance, préfecture, actualité']);
+function safeUrl(u){u=String(u||'').trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)&&x.hostname.includes('.')?x.href:''}catch(e){return ''}}
+const gnews=q=>'https://news.google.com/search?q='+encodeURIComponent(q)+'&hl=fr&gl=FR&ceid=FR:fr';
+const srow=(i,t,s,u)=>`<a class="mrow" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span class="mi">${i}</span><span><b>${t}</b><small>${s}</small></span><i>↗</i></a>`;
+views.news=()=>{const P=S.plan,on=navigator.onLine,pref=safeUrl(P.prefUrl),mai=safeUrl(P.mairieUrl);
+  return `<div class="alert ${on?'i':'w'}">${on?'🟢 Réseau disponible : ces liens vont s\'ouvrir dans votre navigateur.':'📴 <b>Pas de réseau</b> : ces liens ne s\'ouvriront pas. Utilisez une <b>radio FM à piles</b> ou à manivelle.'}</div>
+  ${P.radio?`<div class="card"><b>📻 Ma radio FM :</b> ${esc(P.radio)}</div>`:''}
+  <h3 class="cat">En cas d'urgence : maintenant</h3>
+  <div class="menu">${srow('📻','franceinfo en direct','Écouter ou lire l\'actualité en continu','https://www.franceinfo.fr/en-direct/radio.html')}
+  ${srow('📍','ici (ex-France Bleu)','Radio locale : infos près de chez vous','https://www.francebleu.fr')}
+  ${srow('⚠️','Vigilance météo','Cartes et alertes Météo-France','https://vigilance.meteofrance.fr')}
+  ${srow('🌊','Vigicrues','Niveau des cours d\'eau, risque de crue','https://www.vigicrues.gouv.fr')}
+  ${srow('🏛️','Ma préfecture',pref?'Votre lien enregistré':'Annuaire des préfectures (ajoutez votre lien en bas)',pref||'https://lannuaire.service-public.fr/navigation/prefecture')}
+  ${srow('🏘️','Ma mairie',mai?'Votre lien enregistré':'Annuaire des mairies (ajoutez votre lien en bas)',mai||'https://lannuaire.service-public.fr/navigation/mairie')}
+  ${srow('🔔','FR-Alert','Le système d\'alerte sur téléphone : comprendre et se préparer','https://fr-alert.gouv.fr')}
+  ${srow('🌍','Séismes en France','Derniers séismes ressentis (BCSF-Rénass)','https://www.franceseisme.fr')}</div>
+  <h3 class="cat">Au quotidien : se tenir informé·e</h3>
+  <div class="menu">${srow('🇫🇷','info.gouv.fr : risques et bons réflexes','Se préparer, que faire en cas de crise','https://www.info.gouv.fr/risques')}
+  ${srow('🗺️','Géorisques','Les risques autour de chez vous (adresse)','https://www.georisques.gouv.fr')}
+  ${srow('🇪🇺','Veille Europe (ECHO Daily Flash)','Catastrophes et crises suivies par l\'UE','https://erccportal.jrc.ec.europa.eu/ECHO-Products/Echo-Flash')}
+  ${srow('📰','Actu : se préparer aux crises','Articles récents (recherche d\'actualité)',gnews('se préparer aux crises réserves 72 heures'))}
+  ${srow('📰','Actu : catastrophes et alertes en Europe','Articles récents (recherche d\'actualité)',gnews('alerte catastrophe Europe préparation population'))}
+  ${srow('☀️','Météo-France','Prévisions et vigilance du jour','https://meteofrance.com')}</div>
+  <p class="small muted" style="margin:10px 4px">Liens vers des sites externes, qui s'ouvrent dans votre navigateur. En cas de doute sur une information, fiez-vous aux sites officiels (.gouv.fr) et à la radio de service public. L'Union européenne recommande de pouvoir tenir au moins 72 heures sans aide.</p>
+  <details class="tool" ${S.ui.newsEdit?'open':''} ontoggle="S.ui.newsEdit=this.open"><summary>Mes liens (préfecture, mairie, radio)</summary><div class="bd">
+   <label>Adresse du site de ma préfecture</label><input type="text" inputmode="url" placeholder="ex. www.monde-prefecture.gouv.fr" data-b="plan.prefUrl" data-re="1" value="${bindVal('plan.prefUrl')}">
+   <label>Adresse du site de ma mairie</label><input type="text" inputmode="url" data-b="plan.mairieUrl" data-re="1" value="${bindVal('plan.mairieUrl')}">
+   <label>Ma radio locale (fréquence FM, à noter pour sans réseau)</label><input type="text" placeholder="ex. ici 100,1 MHz" data-b="plan.radio" data-re="1" value="${bindVal('plan.radio')}"></div></details>`};
+addEventListener('online',()=>{if(S.ui.tab==='news')render()});addEventListener('offline',()=>{if(S.ui.tab==='news')render()});
+{const _t=acts.tab;acts.tab=a=>{if(a.dataset.k==='news'&&S.ui.tab!=='news')S.ui.newsFrom=S.ui.tab;_t(a)}}
 /* ================= Démarrage ================= */
 setNet();render();
 if(window.visualViewport===undefined){}
