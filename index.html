@@ -12733,7 +12733,7 @@ function renderNav(){const t=S.ui.tab,sub=SUB[t],inPrep=PREP.some(x=>x[0]===t);i
   const n=typeof stockAlerts==='function'?stockAlerts().n:0;
   $('#nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${t===k||(k==='prep'&&inPrep)?'on':''}" data-act="tab" data-k="${k}"><span class="ni">${i}${k==='prep'&&n?`<span class="bdg">${n}</span>`:''}</span><span>${l}</span></button>`).join('');
   const title=sub?`${sub[0]} ${sub[1]}`:t==='urg'?'🚨 Urgence':inPrep?'📦 Préparer':t==='guides'?'📖 Fiches':'Survie';
-  $('#top').innerHTML=(sub?`<button class="back" data-act="tab" data-k="${t==='more'?'home':t==='news'?(S.ui.newsFrom||'more'):'more'}" aria-label="Retour">‹</button>`:'')+`<b>${title}</b>${t==='home'?'<span class="net" id="net"></span>':''}`
+  $('#top').innerHTML=(sub?`<button class="back" data-act="tab" data-k="${t==='more'?'home':t==='news'?(S.ui.newsFrom||'more'):(['stocks','gear','bag'].includes(t)&&S.ui.fromList)?S.ui.fromList:'more'}" aria-label="Retour">‹</button>`:'')+`<b>${title}</b>${t==='home'?'<span class="net" id="net"></span>':''}`
    +(t==='urg'||t==='home'?'':`<button class="sosb" data-act="sosOpen" aria-label="Urgence">${sub?'🚨':'🚨 Urgence'}</button>`)
    +(sub||t==='urg'?'':'<button class="gear" data-act="tab" data-k="more" aria-label="Plus">⚙️</button>');
   setNet()}
@@ -13365,11 +13365,11 @@ acts.pwaInstall=async()=>{if(!pwa.prompt)return;pwa.prompt.prompt();try{await pw
 {const _p=views.plan;views.plan=()=>_p()+`<div class="card" id="pwacard">${pwaInner()}</div>`}
 /* ================= ALERTES DE STOCK, BADGE, LISTE DE COURSES ================= */
 function stockAlerts(){const c=calc(),bl=S.bag.last?-dleft(S.bag.last):null;return{expired:c.expired,soon:c.soon,bag:bl!==null&&bl>180?bl:0,n:c.expired+c.soon+(bl!==null&&bl>180?1:0)}}
-function stockBanner(){if(!['bag','gear'].includes(S.ui.tab))return '';const a=stockAlerts();if(!a.n)return '';
+function stockBanner(){if(!['maison','sac','voiture'].includes(S.ui.tab))return '';const a=stockAlerts();if(!a.n)return '';
   const p=[];if(a.expired)p.push(`<b>${a.expired}</b> produit(s) périmé(s)`);if(a.soon)p.push(`<b>${a.soon}</b> à consommer sous 30 j`);
   if(a.bag)p.push(`sac non vérifié depuis ${a.bag} j`);
   return `<div class="alert ${a.expired?'':'w'}" data-act="bannerGo" style="cursor:pointer">⏰ ${p.join(' · ')} <span class="muted">→ voir</span></div>`}
-acts.bannerGo=()=>{const a=stockAlerts();if(!a.expired&&!a.soon){S.ui.tab='bag'}else{S.ui.tab='stocks';S.ui.ffilter=a.expired?'exp':'soon';
+acts.bannerGo=()=>{const a=stockAlerts();if(!a.expired&&!a.soon){S.ui.tab='sac'}else{S.ui.fromList=S.ui.tab;S.ui.tab='stocks';S.ui.ffilter=a.expired?'exp':'soon';
   const x=S.food.find(f=>{const n=dleft(f.exp);return a.expired?n!==null&&n<0:n!==null&&n<=30});if(x)S.ui.fwhere=x.where||'maison'}save();render()};
 function updateBadge(){try{const n=stockAlerts().n;if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}}
 function shopList(wh){const c=calc(wh),p=S.profile,pe=c.pe,t=wh==='sac'?Math.max(1,+p.bagDays||2):wh==='voiture'?1:Math.max(1,+p.targetDays||3),pets=+p.pets||0,out=[];
@@ -13661,6 +13661,44 @@ GUIDES.unshift({c:'Se préparer',i:'🥫',t:'Stock de nourriture : 10 conseils',
 <li><b>Ne pas oublier les condiments.</b> Sel, poivre, huile, bouillons, épices, sauces : sans eux, on mange « riz au riz » pendant des semaines. Les sauces déshydratées prennent peu de place.</li>
 <li><b>Prévoir de petits plaisirs.</b> Chocolat, biscuits, bonbons : en situation réelle, le moral compte. Le plus dur est de ne pas y toucher avant. Évitez l'alcool.</li></ol>
 <p class="muted small">D'après le dossier « 10 astuces simples et efficaces pour constituer un stock de nourriture » (APS), reformulé. Les DLC/DDM ont été précisées dans cette appli par prudence sanitaire.</p>`});
+/* ================= PRÉPARER : trois onglets Maison / Sac / Voiture, chacun une liste à cocher ================= */
+PREP.length=0;PREP.push(['maison','🏠 Maison'],['sac','🎒 Sac'],['voiture','🚗 Voiture']);
+SUB.stocks=['🥫','Mes produits'];SUB.gear=['🔦','Quantités du matériel'];SUB.bag=['🎒','Détail du sac'];
+const CK=()=>S.plan.chk=S.plan.chk||{};
+const FOODCK={
+ maison:[['froid','Repas qui se mangent froids (sans cuisson)'],['encas','En-cas (surtout avec des enfants)'],['condim','Condiments : sel, huile, bouillons, épices'],['boissons','Boissons chaudes : thé, café, infusions'],['rota','Une zone « à consommer bientôt » pour tourner le stock']],
+ voiture:[['eau','Bouteilles d\'eau (petites, dans le coffre)'],['barres','Barres de céréales'],['secs','Fruits secs ou biscuits secs']]};
+function gearFill(){let n=0;GEAR.forEach(([name,cat,target])=>{const ex=S.gear.find(g=>g.name===name);if(ex){if(ex.tbag===undefined){ex.tbag=BAGT[name]||0;ex.bag=ex.bag||0}if(ex.tcar===undefined){ex.tcar=CART[name]||0;ex.car=ex.car||0}if(ex.tcar>0&&!ex.cs)ex.cs=CARSEAS[name]||'both'}else{S.gear.push({id:rid(8),name,cat,target,have:0,tbag:BAGT[name]||0,bag:0,tcar:CART[name]||0,car:0,cs:CARSEAS[name]||'both',loc:'',check:''});n++}});return n}
+const ckRow=(box,label,sub,act)=>`<label class="item" style="margin:0;color:var(--tx);font-size:1rem"><input type="checkbox" style="width:24px;height:24px" ${box.on?'checked':''} ${box.attrs}><span class="nm" ${act?`data-act="${act.a}" ${act.d||''} style="cursor:pointer;${box.on?'opacity:.6':''}"`:`style="${box.on?'opacity:.6;':''}"`}>${label}${sub?`<small>${sub}</small>`:''}</span></label>`;
+function gearRows(list,wh){const [hk,tk]=WK[wh];return list.map(g=>{const have=+g[hk]||0,tg=Math.max(1,+g[tk]||1);return ckRow({on:have>=tg,attrs:`data-chg="ckGear" data-id="${g.id}" data-w="${wh}"`},esc(g.name)+(tg>1?` <span class="chip ${have>=tg?'ok':'mid'}">${have}/${tg}</span>`:''),g.loc?esc(g.loc):'',{a:'gearEdit',d:`data-id="${g.id}"`})}).join('')}
+acts.ckGear=t=>{const g=S.gear.find(x=>x.id===t.dataset.id),[hk,tk]=WK[t.dataset.w];g[hk]=t.checked?Math.max(1,+g[tk]||1):0;save();const y=scrollY;render();scrollTo(0,y)};
+acts.ckMan=t=>{CK()[t.dataset.k]=t.checked;save();const y=scrollY;render();scrollTo(0,y)};
+function manRows(wh){return (FOODCK[wh]||[]).map(([k,l])=>ckRow({on:!!CK()[wh+'.'+k],attrs:`data-chg="ckMan" data-k="${wh}.${k}"`},l,'')).join('')}
+function autoRow(wh,kind){const c=calc(wh),t=wh==='sac'?Math.max(1,+S.profile.bagDays||2):wh==='voiture'?1:Math.max(1,+S.profile.targetDays||3),d=kind==='eau'?c.waterDays:c.foodDays,ok=d>=t;
+  return `<div class="item" data-act="pdetail" data-t="stocks" data-w="${wh}" style="cursor:pointer"><span style="width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--${ok?'ok':'bad'});color:var(--${ok?'ok':'bad'});font-weight:800;flex:none">${ok?'✓':'!'}</span><span class="nm"><b>${kind==='eau'?'💧 Eau':'🍽️ Nourriture'}</b> : ${fmt(d)} j <span class="chip ${ok?'ok':'bad'}">objectif ${t} j</span><small>Touchez pour gérer mes produits, quantités et dates</small></span></div>`}
+acts.pdetail=a=>{S.ui.fromList=S.ui.tab;S.ui.tab=a.dataset.t;if(a.dataset.w)S.ui.fwhere=S.ui.gwhere=a.dataset.w;save();render()};
+function listHead(wh,title,pct,extra){return `<div class="card"><div class="row sp"><h2>${title}</h2><b>${pct} %</b></div><div class="bar"><i style="width:${pct}%"></i></div>${extra||''}</div>`}
+const pctOf=(done,tot)=>tot?Math.round(done/tot*100):0;
+views.maison=()=>{if(!S.gear.some(g=>+g.target>0)){gearFill();save()}
+  const list=S.gear.filter(g=>+g.target>0),c=calc('maison'),t=Math.max(1,+S.profile.targetDays||3),man=FOODCK.maison,mdone=man.filter(([k])=>CK()['maison.'+k]).length,
+   done=list.filter(g=>(+g.have||0)>=Math.max(1,+g.target)).length+mdone+(c.waterDays>=t?1:0)+(c.foodDays>=t?1:0),tot=list.length+man.length+2,cats=[...new Set(list.map(g=>g.cat))];
+  return listHead('maison','🏠 À la maison',pctOf(done,tot),`<p class="small muted" style="margin:8px 0 0">${done} / ${tot} éléments cochés. Cochez ce que vous avez déjà. Touchez un nom pour ajuster la quantité.</p><div class="row" style="margin-top:10px"><button class="btn s g" data-act="gearEdit">➕ Ajouter</button><button class="btn s g" data-act="pdetail" data-t="stocks" data-w="maison">📦 Mes produits</button></div>`)
+  +`<div class="card"><h3>Eau et nourriture</h3>${autoRow('maison','eau')}${autoRow('maison','food')}${manRows('maison')}</div>`
+  +cats.map(ct=>`<div class="card"><h3>${esc(ct)}</h3>${gearRows(list.filter(g=>g.cat===ct),'maison')}</div>`).join('')};
+views.sac=()=>{const items=bagItems(),p=Math.round(bagPct()*100),cats=[...new Set(items.map(i=>i.c))],bl=S.bag.last?-dleft(S.bag.last):null,c=calc('sac'),bd=Math.max(1,+S.profile.bagDays||2);
+  return listHead('sac','🎒 Sac d\'évacuation',p,`<p class="small muted" style="margin:8px 0 0">${items.filter(i=>S.bag.checked[i.id]).length} / ${items.length} éléments cochés. ${S.bag.last?`Dernière vérification : ${dfr(S.bag.last)} (${bl} j).`:'Jamais vérifié.'} À refaire tous les 6 mois : piles, eau, médicaments, vêtements.</p><div class="row" style="margin-top:10px"><button class="btn s" data-act="bagVerified">✔ Sac vérifié aujourd'hui</button><button class="btn s g" data-act="bagAdd">➕ Ajouter</button><button class="btn s g" data-act="bagReset">Tout décocher</button></div>`)
+  +cats.map(ct=>`<div class="card"><h3>${esc(ct)}</h3>${items.filter(i=>i.c===ct).map(i=>`<label class="item" style="margin:0;color:var(--tx);font-size:1rem"><input type="checkbox" style="width:24px;height:24px" ${S.bag.checked[i.id]?'checked':''} data-chg="bagTick" data-id="${i.id}"><span class="nm" style="${S.bag.checked[i.id]?'opacity:.55;text-decoration:line-through':''}">${esc(i.t)}</span>${i.custom?`<button class="btn s g" data-act="bagDel" data-id="${i.id}">✕</button>`:''}</label>`).join('')}</div>`).join('')
+  +`<details class="more"><summary>Quantités d'eau et de vivres du sac (autonomie ${fmt(c.waterDays)} j d'eau, objectif ${bd} j)</summary><div class="row" style="margin-top:8px"><button class="btn s g" data-act="pdetail" data-t="stocks" data-w="sac">🥫 Vivres du sac</button><button class="btn s g" data-act="pdetail" data-t="gear" data-w="sac">🔦 Matériel du sac</button></div></details>`};
+views.voiture=()=>{if(!S.gear.some(g=>+g.tcar>0)){carSuggest();save()}
+  const list=S.gear.filter(g=>+g.tcar>0),man=FOODCK.voiture,mdone=man.filter(([k])=>CK()['voiture.'+k]).length,done=list.filter(g=>(+g.car||0)>=Math.max(1,+g.tcar)).length+mdone,tot=list.length+man.length,
+   cl=S.plan.carCheck?-dleft(S.plan.carCheck):null,sec=[['both','Toute l\'année'],['ete','☀️ Été (avril à octobre)'],['hiver','❄️ Hiver (novembre à mars)']],now=carNow();
+  return listHead('voiture','🚗 Dans la voiture',pctOf(done,tot),`<p class="small muted" style="margin:8px 0 0">${done} / ${tot} éléments cochés. ${cl===null?'Jamais vérifié.':'Dernière vérification : '+dfr(S.plan.carCheck)+' ('+cl+' j).'} À refaire à chaque changement de saison.</p><div class="row" style="margin-top:10px"><button class="btn s" data-act="carChecked">✔ Voiture vérifiée</button><button class="btn s g" data-act="gearEdit">➕ Ajouter</button><button class="btn s g" data-act="pdetail" data-t="stocks" data-w="voiture">📦 Mes produits</button></div>`)
+  +carWarn()
+  +`<div class="card"><h3>Eau et vivres</h3>${manRows('voiture')}</div>`
+  +sec.map(([k,l])=>{const g=list.filter(x=>(x.cs||'both')===k);return g.length?`<div class="card"><h3>${l}${k===now?' <span class="chip ok">en ce moment</span>':''}</h3>${gearRows(g,'voiture')}</div>`:''}).join('')};
+/* navigation : l'ancien « Préparer » mène à Maison, les anciens écrans deviennent des détails */
+{const _t=acts.tab;acts.tab=a=>{if(a.dataset.k==='prep'){const p=S.ui.prep;a={dataset:{k:['maison','sac','voiture'].includes(p)?p:'maison'}}}if(['stocks','gear','bag'].includes(a.dataset.k)&&a.dataset.k!==S.ui.tab&&!['stocks','gear','bag'].includes(S.ui.tab)){S.ui.fromList=['maison','sac','voiture'].includes(S.ui.tab)?S.ui.tab:null}_t(a)}}
+{const _h=acts.homeGo;acts.homeGo=a=>{const t=a.dataset.t,w=a.dataset.w;if(['stocks','gear','bag'].includes(t)){const pl=t==='bag'?'sac':(w||'maison');S.ui.tab=['maison','sac','voiture'].includes(pl)?pl:'maison';S.ui.fwhere=S.ui.gwhere=pl;save();render();return}_h(a)}}
 /* ================= Démarrage ================= */
 setNet();render();
 if(window.visualViewport===undefined){}
