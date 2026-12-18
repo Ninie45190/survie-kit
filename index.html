@@ -12774,6 +12774,7 @@ views.home=()=>{const c=calc(),cb=calc('sac'),cv=calc('voiture'),sc=score(),t=Ma
   if(!S.me.name)al.push(['','i','Donnez votre nom pour la messagerie hors réseau','msgs']);
   S.gear.filter(g=>g.check&&dleft(g.check)<=0).forEach(g=>al.push(['','w',`À tester / renouveler : <b>${esc(g.name)}</b>`,'gear']));
   if(typeof frOk==='function'&&!frOk())al.push(['','w','📲 Vérifiez que <b>FR-Alert</b> est activé sur votre téléphone','frfiche']);
+  if(typeof dstWin==='function'){if(dstWin()&&S.plan.dstDone!==dstKey())al.push(['','i','🕐 Changement d\'heure : 15 minutes pour vérifier votre stock (dates, piles)','p72fiche']);const pn=p72n();if(pn<7)al.push(['','i',`📋 Plan 72 heures : ${pn} / 7 étapes faites`,'p72fiche'])}
   const pri={bad:0,w:1,i:2},todo=al.slice().sort((x,y)=>(pri[x[1]]??2)-(pri[y[1]]??2)),shown=S.ui.allTodo?todo:todo.slice(0,4);
   const days=Math.min(c.foodDays,c.waterDays),dp=Math.min(1,days/t),bp=bagPct(),limit=c.waterDays<=c.foodDays?'l\'eau':'la nourriture';
   const row=a=>`<div class="todo ${a[1]==='bad'?'bad':a[1]==='w'?'w':'i'}" data-act="homeGo" data-t="${a[3]}" data-w="${a[4]||''}"><span class="dot"></span><div>${a[2]}</div><i>›</i></div>`;
@@ -13617,6 +13618,49 @@ acts.carFoodKit=()=>{const pe=Math.max(1,+S.profile.people||1),sn=carS(),kit=sn=
 function rdvBox(){const P=S.plan,r=(n,v,h)=>`<div class="todo ${v?'i':'w'}" style="cursor:default"><span class="dot"></span><div><b>Lieu n°${n}</b> (${h}) : ${v?esc(v):'<span class="muted">pas encore défini</span>'}</div></div>`;
   return `<div class="alert ${P.rdv1&&P.rdv2?'i':'w'}"><b>📍 Mes lieux de rendez-vous</b>${r(1,P.rdv1,'près de chez moi')}${r(2,P.rdv2,'hors du quartier')}<button class="btn s g" data-act="tab" data-k="plan" style="margin-top:8px">${P.rdv1&&P.rdv2?'Modifier':'Les définir'} (Plan & infos)</button></div>`}
 {const _v=views.guides;views.guides=()=>_v().replace('<!--RDV-->',rdvBox())}
+/* ================= SE PRÉPARER : Plan 72 heures + 10 conseils pour le stock de nourriture ================= */
+GEAR.push(['Bonnets, gants, chaussettes chaudes','Abri & chaleur',1],['Boudin de porte ou serviette roulée','Abri & chaleur',1],['Lunettes de rechange','Santé & sécurité',1],['Médicaments : une semaine d\'avance','Santé & sécurité',1],['Copies des ordonnances','Papiers & argent',1],['Pochette étanche avec copies des papiers','Papiers & argent',1],['Double des clés (maison et voiture)','Maison',1],['Papier et crayon','Maison',1]);
+BAGT['Pochette étanche avec copies des papiers']=1;BAGT['Copies des ordonnances']=1;BAGT['Médicaments : une semaine d\'avance']=1;
+const P72=[
+ ['L\'inventaire','Faites le tour de vos placards, liste en main, pièce par pièce. <b>N\'achetez rien ce jour-là</b> : notez ce que vous avez et où c\'est rangé. En général, la moitié est déjà là.','gear'],
+ ['L\'eau','Calculez votre volume (tableau ci-dessous) et répartissez-le à <b>deux endroits frais et sombres</b>. Écrivez la date de consommation conseillée au marqueur sur chaque bouteille.','stocks'],
+ ['Trois jours de nourriture sans cuisiner','Seulement ce que votre foyer aime manger. <b>Une personne = un repas</b> : on ne partage pas une portion entre plusieurs personnes dans ces situations. Ajoutez des en-cas et un ouvre-boîte.','stocks'],
+ ['La lumière, la radio, les piles','Une lampe par personne (frontale de préférence), une radio à piles ou à manivelle, des piles de rechange <b>rangées hors des appareils</b> et testées le jour du rangement.','gear'],
+ ['Le froid','Choisissez une <b>pièce de repli</b>, rassemblez-y couvertures, bonnets, gants et chaussettes chaudes, bouchez les entrées d\'air froid (boudin de porte ou serviette roulée).',''],
+ ['Papiers, traitements, proches','Une pochette étanche avec des copies (identité, livret de famille, ordonnances, assurances, bail ou acte, RIB, vaccinations), <b>une semaine de médicaments d\'avance</b>, des lunettes de rechange.','gear'],
+ ['Le plan familial et quatre détails à quelques euros','De l\'argent liquide en petites coupures, un double des clés (maison et voiture), papier et crayon, du ruban adhésif. Puis remplissez le plan familial ci-dessous.','plan']];
+const p72n=()=>Object.keys(S.plan.p72||{}).length;
+const p72Idx=()=>GUIDES.findIndex(g=>g.t.startsWith('Plan 72'));
+const dstKey=()=>{const d=new Date(),m=d.getMonth()+1;return d.getFullYear()+(m<=6?'-mars':'-oct')};
+const dstWin=()=>{const d=new Date(),m=d.getMonth()+1,j=d.getDate();return (m===3&&j>=15)||(m===4&&j<=10)||(m===10&&j>=15)||(m===11&&j<=10)};
+GUIDES.unshift({c:'Se préparer',i:'📋',t:'Plan 72 heures : 7 étapes',h:`<p>La France recommande à chaque foyer de pouvoir tenir <b>72 heures</b> en autonomie (guide « Tous responsables » du SGDSN, sur info.gouv.fr). Voici sept étapes d'environ vingt minutes, à cocher au fur et à mesure.</p><!--P72-->
+<div class="alert w"><b>⚠️ La consigne à ne jamais oublier :</b> jamais de combustion dans une pièce fermée. Ni barbecue, ni brasero, ni chauffage à pétrole sans ventilation, ni cuisinière à gaz pour se réchauffer. Le monoxyde de carbone ne se voit pas et ne se sent pas. Pour chauffer de l'eau : dehors ou devant une fenêtre ouverte, et jamais pendant que quelqu'un dort.</div>
+<h3>Deux changements d'heure par an</h3><p>En mars et en octobre, quand vous changez l'heure de l'horloge, prenez <b>15 minutes</b> pour vérifier le stock : dates, piles, tailles des vêtements des enfants.</p><!--DST-->
+<p class="muted small">D'après le « Plan 72 heures » de Lyo & Emergency, reformulé et adapté à cette appli.</p>`});
+function p72Box(){const pe=Math.max(1,+S.profile.people||1),L=pe*6,b=Math.ceil(L/1.5),n=p72n(),P=S.plan;
+ const f=(k,l,ph)=>`<label>${l}</label><input data-b="plan.${k}" value="${esc(P[k]||'')}" placeholder="${ph}">`;
+ return `<div class="card" style="padding:14px"><div class="row sp"><b>Mon avancement</b><span class="chip ${n===7?'ok':''}">${n} / 7</span></div><div class="bar"><i style="width:${Math.round(n/7*100)}%"></i></div></div>
+ ${P72.map((s,i)=>{const d=(S.plan.p72||{})[i+1];return `<div class="todo ${d?'i':'w'}" data-act="p72" data-n="${i+1}"><span class="dot"></span><div><b>${i+1}. ${s[0]}</b><br><span class="small">${s[1]}</span>${d?`<br><span class="small muted">Fait le ${dfr(d)}</span>`:''}</div><i>${d?'✔':'○'}</i></div>${s[2]?`<div style="margin:-4px 0 10px 18px"><button class="btn s g" data-act="homeGo" data-t="${s[2]}" data-w="">Ouvrir ${s[2]==='gear'?'le matériel':s[2]==='stocks'?'les vivres':'Plan & infos'}</button></div>`:''}`}).join('')}
+ <h3>Votre volume d'eau pour 72 h</h3><div class="alert i">Foyer de <b>${pe}</b> personne(s) : <b>${L} litres</b>, soit environ <b>${b} bouteilles de 1,5 L</b> (${Math.ceil(b/6)} pack(s) de 6). 2 litres par personne et par jour pour boire et l'hygiène de base, enfants comptés comme des adultes. L'appli compte 3 L/jour avec la cuisine : réglable dans Plan & infos.</div>
+ <h3>Mon plan familial</h3>${f('repli','Pièce de repli (froid)','ex. le salon')}${f('stock1','Endroit principal du stock (connu de tous)','ex. placard de l\'entrée')}${f('stock2','Endroit secondaire (eau n° 2)','ex. cave, garage')}${f('rdv1','Lieu de rendez-vous n° 1 (près de chez moi)','')}${f('rdv2','Lieu de rendez-vous n° 2 (hors du quartier)','')}${f('qui','Qui va chercher qui','ex. moi → école, toi → crèche')}
+ <p class="small muted" style="margin-top:8px">Un plan non partagé à voix haute n'existe pas. Question à poser à table : « si ça arrive pendant que je suis au travail et toi à l'école, on fait quoi ? »</p>`}
+acts.p72=a=>{const n=a.dataset.n,m=S.plan.p72=S.plan.p72||{};if(m[n])delete m[n];else m[n]=todayISO();save();render()};
+acts.dstDone=()=>{S.plan.dstDone=dstKey();save();render();toast('Vérification du changement d\'heure notée')};
+{const _h=acts.homeGo;acts.homeGo=a=>{if(a.dataset.t==='p72fiche'){S.ui.tab='guides';S.ui.gf=p72Idx();S.ui.gq='';save();render();return}_h(a)}}
+{const _v=views.guides;views.guides=()=>_v().replace('<!--P72-->',p72Box).replace('<!--DST-->',()=>`<div class="alert ${S.plan.dstDone===dstKey()?'i':dstWin()?'w':'i'}">${S.plan.dstDone===dstKey()?'✅ Vérification faite pour cette période.':'<button class="btn s" data-act="dstDone">✔ J\'ai vérifié mon stock</button>'}</div>`)}
+
+GUIDES.unshift({c:'Se préparer',i:'🥫',t:'Stock de nourriture : 10 conseils',h:`<p>Faire un stock alimentaire doit devenir une routine simple, pas une course aux produits chers.</p><ol class="fiche10">
+<li><b>Connaître ses besoins.</b> Pendant une semaine, cuisinez avec des aliments qui se gardent au moins un mois sans frigo, et notez tout, <b>y compris sel, huile, bouillons</b>. La semaine suivante, achetez cette liste et ne mangez que cela. Puis multipliez la liste par quatre : vous avez un mois d'autonomie adapté à votre foyer. Gardez une alimentation équilibrée.</li>
+<li><b>Stocker ce que vous aimez.</b> Un stock qu'on déteste ruine le moral et finit à la poubelle. La nourriture est aussi un réconfort.</li>
+<li><b>Prévoir des aliments sans cuisson.</b> Coupure de gaz ou d'électricité, réchaud sans recharge : une bonne part du stock doit se manger froide (conserves de plats cuisinés, poisson en boîte, biscuits, fruits secs). Riz et pâtes demandent de la cuisson.</li>
+<li><b>Y aller étape par étape.</b> Fixez un budget mensuel, écrivez la liste, complétez-la chaque mois en profitant des promotions.</li>
+<li><b>Ne pas trop stocker.</b> Au-delà d'un an, cela sert peu : tout finit par se périmer. Mieux vaut réfléchir à des moyens de compléter avec du frais (jardin, potager).</li>
+<li><b>Comprendre les dates.</b> « À consommer jusqu'au » (<b>DLC</b>, produits frais : viande, poisson, laitages frais) : <b>à respecter strictement</b>. « À consommer de préférence avant » (<b>DDM</b>, produits secs et conserves) : souvent encore bons après, si l'emballage est intact. Fiez-vous à l'aspect, à l'odeur, au goût. <b>Au moindre doute, jetez.</b> Le miel, le sel et le sucre se gardent très longtemps.</li>
+<li><b>Un stock dynamique.</b> Servez-vous dedans au quotidien et rachetez ce que vous prélevez. Rangez les plus anciens devant, les plus récents derrière. Endroit sec, de préférence surélevé (fuites, inondation). Vérifiez régulièrement.</li>
+<li><b>L'eau, la priorité.</b> On survit des jours sans manger, mais très peu sans boire : <b>2 L par personne et par jour au minimum</b>. Les gros volumes prennent de la place : stockez en bouteilles de 1,5 L ou en bidons de 4 L, ou en jerrican (24 L : pratique à transporter). Gardez-les à l'abri de la lumière et de la chaleur (cave, garage). Le plastique exposé à la lumière donne un goût à l'eau : le verre résiste mieux. Les bouteilles neuves se gardent environ 2 ans. Consommez les plus anciennes en premier.</li>
+<li><b>Ne pas oublier les condiments.</b> Sel, poivre, huile, bouillons, épices, sauces : sans eux, on mange « riz au riz » pendant des semaines. Les sauces déshydratées prennent peu de place.</li>
+<li><b>Prévoir de petits plaisirs.</b> Chocolat, biscuits, bonbons : en situation réelle, le moral compte. Le plus dur est de ne pas y toucher avant. Évitez l'alcool.</li></ol>
+<p class="muted small">D'après le dossier « 10 astuces simples et efficaces pour constituer un stock de nourriture » (APS), reformulé. Les DLC/DDM ont été précisées dans cette appli par prudence sanitaire.</p>`});
 /* ================= Démarrage ================= */
 setNet();render();
 if(window.visualViewport===undefined){}
