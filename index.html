@@ -205,6 +205,7 @@ a.mrow{text-decoration:none}
 
 .call.hot{background:var(--bad);color:#fff;padding:16px 4px}.call.hot b{font-size:2rem}.call.hot span{display:block;font-weight:700}.call.hot small{color:#fff;opacity:.9}
 .u-eu{margin:6px 4px 0;font-size:.88rem;color:var(--mut);text-align:center}.u-eu a{font-weight:700}
+.stat.wide{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px}.stat.wide span{text-align:right}
 </style>
 </head>
 <body>
@@ -12753,13 +12754,16 @@ acts.tab=a=>{S.ui.tab=a.dataset.k;save();render()};
 
 /* ================= ACCUEIL ================= */
 const views={},after={};
-views.home=()=>{const c=calc(),cb=calc('sac'),sc=score(),t=Math.max(1,+S.profile.targetDays||3),al=[];
+views.home=()=>{const c=calc(),cb=calc('sac'),cv=calc('voiture'),sc=score(),t=Math.max(1,+S.profile.targetDays||3),al=[];
   if(c.expired)al.push(['','bad',`${c.expired} produit(s) <b>périmé(s)</b> non comptés dans l'autonomie`,'stocks']);
   if(c.soon)al.push(['','w',`${c.soon} produit(s) à consommer <b>sous 30 jours</b>`,'stocks']);
   if(c.waterDays<t)al.push(['','bad',`🏠 Eau : <b>${fmt(c.waterDays)} j</b> d'autonomie (objectif ${t} j) – il manque environ ${fmt(Math.max(0,t*(c.pe*(+S.profile.waterDay||3)+(+S.profile.pets||0)*0.2)-c.water),0)} L`,'stocks']);
   if(c.foodDays<t)al.push(['','w',`🏠 Nourriture : <b>${fmt(c.foodDays)} j</b> d'autonomie (objectif ${t} j)`,'stocks']);
   if((+S.profile.pets||0)&&c.petDays!==null&&c.petDays<t)al.push(['','w',`Ration du chat : ${fmt(c.petDays)} j (objectif ${t} j)`,'stocks']);
   if(cb.waterDays<(+S.profile.bagDays||2))al.push(['','bad',`🎒 Sac : eau pour <b>${fmt(cb.waterDays)} j</b> seulement (objectif ${+S.profile.bagDays||2} j)`,'stocks','sac']);
+  {const vf=S.food.filter(f=>f.where==='voiture').length,vg=S.gear.filter(g=>+g.tcar>0),vm=vg.filter(g=>(+g.car||0)<(+g.tcar)).length,cl=S.plan.carCheck?-dleft(S.plan.carCheck):null;
+   if(!vf&&!vg.length)al.push(['','i','🚗 Laissez un petit kit dans la voiture (eau, couverture, lampe)','gear','voiture']);
+   else{if(vf&&cv.waterDays<1)al.push(['','w','🚗 Voiture : moins d\'un jour d\'eau','stocks','voiture']);if(vm)al.push(['','i',`🚗 ${vm} équipement(s) à compléter dans la voiture`,'gear','voiture']);if(cl===null||cl>180)al.push(['','w','🚗 Voiture : vérifiez le kit (saison, dates, piles)','gear','voiture'])}}
   const bl=S.bag.last?-dleft(S.bag.last):null;
   if(bl===null)al.push(['','w','Sac d\'évacuation : <b>jamais vérifié</b> (piles, eau, médicaments, papiers)','bag']);else if(bl>180)al.push(['','w',`Sac d'évacuation non vérifié depuis ${bl} jours`,'bag']);
   if(bagPct()<1)al.push(['','i',`Sac d'évacuation complet à ${Math.round(bagPct()*100)} %`,'bag']);
@@ -12777,6 +12781,7 @@ views.home=()=>{const c=calc(),cb=calc('sac'),sc=score(),t=Math.max(1,+S.profile
   <div class="duo">
    <div class="stat" data-act="homeGo" data-t="stocks" data-w="maison"><small>🏠 Maison</small><b style="color:${colFor(dp)}">${fmt(days)} j</b><span>d'autonomie · objectif ${t} j${days<t?' · limité par '+limit:''}</span><div class="bar"><i style="width:${Math.round(dp*100)}%;background:${colFor(dp)}"></i></div></div>
    <div class="stat" data-act="homeGo" data-t="bag"><small>🎒 Sac d'évacuation</small><b style="color:${colFor(bp)}">${Math.round(bp*100)} %</b><span>prêt · eau ${fmt(cb.waterDays)} j</span><div class="bar"><i style="width:${Math.round(bp*100)}%;background:${colFor(bp)}"></i></div></div>
+  <div class="stat wide" data-act="homeGo" data-t="gear" data-w="voiture"><small>🚗 Voiture</small><span>${carItems().length||S.food.some(f=>f.where==='voiture')?`${carItems().filter(g=>(+g.car||0)>=(+g.tcar)).length} / ${carItems().length} équipements · eau ${fmt(cv.water)} L`:'Rien dedans : ajoutez un petit kit'}</span></div>
   </div>
   <section class="blk"><div class="row sp"><h2>À faire</h2>${todo.length?`<span class="chip">${todo.length}</span>`:''}</div>${todo.length?shown.map(row).join('')+(todo.length>4?`<button class="link" data-act="todoAll">${S.ui.allTodo?'Voir moins':'Voir les '+(todo.length-4)+' autres'}</button>`:''):'<p class="ok-line">✅ Tout est à jour.</p>'}</section>
   <section class="blk"><h2>Appeler</h2><div class="calls">${NUMS.slice(0,4).map(n=>`<a class="call" href="tel:${n[0]}"><b>${n[0]}</b><small>${n[1].replace(' / gendarmerie','').replace('Urgence européenne','Urgence')}</small></a>`).join('')}</div>
@@ -12790,11 +12795,11 @@ acts.goGuide=a=>{S.ui.tab='guides';S.ui.gq=a.dataset.q;save();render()};
 views.stocks=()=>{const wh=S.ui.fwhere||'maison',c=calc(wh),f=S.ui.ffilter||'all';let list=S.food.filter(x=>(x.where||'maison')===wh);
   if(f==='soon')list=list.filter(x=>{const n=dleft(x.exp);return n!==null&&n<=90});if(f==='exp')list=list.filter(x=>{const n=dleft(x.exp);return n!==null&&n<0});
   const groups=FOOD_CATS.map(cat=>[cat,list.filter(x=>x.cat===cat).sort((a,b)=>(a.exp||'9999').localeCompare(b.exp||'9999'))]).filter(g=>g[1].length);
-  return `<div class="seg"><button class="${wh==='maison'?'on':''}" data-act="fwhere" data-k="maison">🏠 À la maison</button><button class="${wh==='sac'?'on':''}" data-act="fwhere" data-k="sac">🎒 Dans le sac</button></div><div class="card"><h2>Autonomie ${wh==='sac'?'du sac':'à la maison'}</h2><div class="grid"><div class="kpi"><b>${fmt(c.foodDays)} j</b><span>${fmt(c.kcal,0)} kcal</span></div><div class="kpi"><b>${fmt(c.waterDays)} j</b><span>${fmt(c.water)} L d'eau</span></div>${(+S.profile.pets)?`<div class="kpi"><b>${fmt(c.petDays||0)} j</b><span>ration chat</span></div>`:''}</div>
+  return `<div class="seg"><button class="${wh==='maison'?'on':''}" data-act="fwhere" data-k="maison">🏠 Maison</button><button class="${wh==='sac'?'on':''}" data-act="fwhere" data-k="sac">🎒 Sac</button><button class="${wh==='voiture'?'on':''}" data-act="fwhere" data-k="voiture">🚗 Voiture</button></div><div class="card"><h2>Autonomie ${wh==='sac'?'du sac':wh==='voiture'?'de la voiture':'à la maison'}</h2><div class="grid"><div class="kpi"><b>${fmt(c.foodDays)} j</b><span>${fmt(c.kcal,0)} kcal</span></div><div class="kpi"><b>${fmt(c.waterDays)} j</b><span>${fmt(c.water)} L d'eau</span></div>${(+S.profile.pets)?`<div class="kpi"><b>${fmt(c.petDays||0)} j</b><span>ration chat</span></div>`:''}</div>
   <p class="small muted">${c.pe} pers. × ${S.profile.kcalDay} kcal/j · eau ${S.profile.waterDay} L/pers./j. Les produits périmés ne sont pas comptés.</p></div>
   <div class="row" style="margin-bottom:10px"><button class="btn grow" data-act="foodEdit">➕ Ajouter un produit</button><select style="width:auto" data-chg="ffilter"><option value="all" ${f==='all'?'selected':''}>Tout</option><option value="soon" ${f==='soon'?'selected':''}>Bientôt périmé (90 j)</option><option value="exp" ${f==='exp'?'selected':''}>Périmés</option></select></div>
   ${groups.length?groups.map(([cat,l])=>`<div class="card"><h3>${esc(cat)}</h3>${l.map(x=>{const n=dleft(x.exp);const ch=n===null?'<span class="chip">sans date</span>':n<0?`<span class="chip bad">périmé ${dfr(x.exp)}</span>`:n<=30?`<span class="chip mid">${dfr(x.exp)} · ${n} j</span>`:n<=90?`<span class="chip mid">${dfr(x.exp)}</span>`:`<span class="chip ok">${dfr(x.exp)}</span>`;
-    return `<div class="item"><div class="nm" data-act="foodEdit" data-id="${x.id}" style="cursor:pointer"><b>${esc(x.name)}</b> ${ch}<small>${esc(x.loc||'')}</small></div><div class="qty"><button data-act="foodQty" data-id="${x.id}" data-d="-1">−</button><b>${fmt(+x.qty||0,1)}</b><button data-act="foodQty" data-id="${x.id}" data-d="1">+</button></div></div>`}).join('')}</div>`).join(''):`<div class="card muted">Aucun produit ${wh==='sac'?'dans le sac':'à la maison'}${f!=='all'?' dans ce filtre':''}. Ajoutez-en (eau comprise).</div>`}`};
+    return `<div class="item"><div class="nm" data-act="foodEdit" data-id="${x.id}" style="cursor:pointer"><b>${esc(x.name)}</b> ${ch}<small>${esc(x.loc||'')}</small></div><div class="qty"><button data-act="foodQty" data-id="${x.id}" data-d="-1">−</button><b>${fmt(+x.qty||0,1)}</b><button data-act="foodQty" data-id="${x.id}" data-d="1">+</button></div></div>`}).join('')}</div>`).join(''):`<div class="card muted">Aucun produit ${wh==='sac'?'dans le sac':wh==='voiture'?'dans la voiture':'à la maison'}${f!=='all'?' dans ce filtre':''}. Ajoutez-en (eau comprise).</div>`}`};
 acts.ffilter=t=>{S.ui.ffilter=t.value;save();render()};
 acts.foodQty=a=>{const x=S.food.find(f=>f.id===a.dataset.id);if(!x)return;x.qty=Math.max(0,(+x.qty||0)+ +a.dataset.d);save();render()};
 function vLabel(cat){return cat==='Eau'?'Litres par unité':cat==='Animaux'?'Jours de ration par unité (pour 1 animal)':'Calories (kcal) par unité'}
@@ -13365,7 +13370,7 @@ function stockBanner(){if(!['bag','gear'].includes(S.ui.tab))return '';const a=s
 acts.bannerGo=()=>{const a=stockAlerts();if(!a.expired&&!a.soon){S.ui.tab='bag'}else{S.ui.tab='stocks';S.ui.ffilter=a.expired?'exp':'soon';
   const x=S.food.find(f=>{const n=dleft(f.exp);return a.expired?n!==null&&n<0:n!==null&&n<=30});if(x)S.ui.fwhere=x.where||'maison'}save();render()};
 function updateBadge(){try{const n=stockAlerts().n;if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}}
-function shopList(wh){const c=calc(wh),p=S.profile,pe=c.pe,t=wh==='sac'?Math.max(1,+p.bagDays||2):Math.max(1,+p.targetDays||3),pets=+p.pets||0,out=[];
+function shopList(wh){const c=calc(wh),p=S.profile,pe=c.pe,t=wh==='sac'?Math.max(1,+p.bagDays||2):wh==='voiture'?1:Math.max(1,+p.targetDays||3),pets=+p.pets||0,out=[];
   const mw=t*(pe*(+p.waterDay||3)+pets*0.2)-c.water;if(mw>0.05)out.push(`💧 Eau : environ ${fmt(mw,0)} L (≈ ${Math.ceil(mw/1.5)} bouteilles de 1,5 L)`);
   const mk=t*pe*(+p.kcalDay||2000)-c.kcal;if(mk>50)out.push(`🥫 Nourriture : environ ${fmt(mk,0)} kcal (≈ ${Math.ceil(mk/600)} repas de 600 kcal)`);
   if(pets&&c.petDays!==null&&c.petDays<t)out.push(`🐱 Ration du chat : ≈ ${Math.ceil(t-c.petDays)} jour(s) de plus`);
@@ -13373,8 +13378,8 @@ function shopList(wh){const c=calc(wh),p=S.profile,pe=c.pe,t=wh==='sac'?Math.max
   S.food.filter(f=>(f.where||'maison')===wh).forEach(f=>{const n=dleft(f.exp);if(n!==null&&n<=30)out.push(`🔁 Remplacer : ${f.name} (${n<0?'périmé le ':'expire le '}${dfr(f.exp)})`)});
   return{t,out}}
 function shopCard(){const wh=S.ui.fwhere||'maison',s=shopList(wh);
-  return `<details class="shop"><summary>🛒 À acheter · ${wh==='sac'?'🎒 sac':'🏠 maison'}${s.out.length?` <span class="chip">${s.out.length}</span>`:''}</summary><div class="bd"><p class="small muted">Pour atteindre l'objectif de ${s.t} jour(s) d'autonomie.</p>${s.out.length?'<ul style="margin:6px 0;padding-left:1.2rem">'+s.out.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul><button class="btn g s" data-act="shopCopy">📋 Copier la liste de courses</button>':'<p style="margin:6px 0 0">✅ Rien à acheter : objectif atteint.</p>'}</div></details>`}
-acts.shopCopy=()=>{const l=['maison','sac'].map(w=>{const s=shopList(w);return s.out.length?(w==='sac'?'SAC D\'ÉVACUATION':'MAISON')+'\n'+s.out.map(x=>'- '+x).join('\n'):''}).filter(Boolean).join('\n\n');copyText(l||'Rien à acheter')};
+  return `<details class="shop"><summary>🛒 À acheter · ${wh==='sac'?'🎒 sac':wh==='voiture'?'🚗 voiture':'🏠 maison'}${s.out.length?` <span class="chip">${s.out.length}</span>`:''}</summary><div class="bd"><p class="small muted">Pour atteindre l'objectif de ${s.t} jour(s) d'autonomie.</p>${s.out.length?'<ul style="margin:6px 0;padding-left:1.2rem">'+s.out.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul><button class="btn g s" data-act="shopCopy">📋 Copier la liste de courses</button>':'<p style="margin:6px 0 0">✅ Rien à acheter : objectif atteint.</p>'}</div></details>`}
+acts.shopCopy=()=>{const l=['maison','sac','voiture'].map(w=>{const s=shopList(w);return s.out.length?(w==='sac'?'SAC D\'ÉVACUATION':w==='voiture'?'VOITURE':'MAISON')+'\n'+s.out.map(x=>'- '+x).join('\n'):''}).filter(Boolean).join('\n\n');copyText(l||'Rien à acheter')};
 {const _s=views.stocks;views.stocks=()=>_s()+shopCard()}
 /* ================= Contenu ajouté : feu de forêt, tsunami, évacuation, voiture bloquée, famille séparée ================= */
 Object.assign(EV,{
@@ -13552,6 +13557,37 @@ acts.gOpenAl=()=>{S.ui.tab='guides';S.ui.gf=alIdx();S.ui.gq='';save();render()};
 {const _v=views.guides;views.guides=()=>_v().replace('<!--AL-->',alHtml())}
 /* proposition d'écoute depuis la fiche FR-Alert */
 {const g=GUIDES[frIdx()];g.h+=`<div class="alert i" style="margin-top:14px">🔊 <b>Savez-vous reconnaître les alarmes ?</b><div style="margin-top:8px"><button class="btn g" data-act="gOpenAl">Écouter les différentes alarmes</button></div></div>`}
+/* ================= VOITURE : 3e lieu de stockage (vivres, matériel, vérification) ================= */
+GEAR.push(['Gilet jaune + triangle de signalisation','Voiture',0],['Câbles de démarrage','Voiture',0],['Pelle pliante / grattoir à glace','Voiture',0],['Chargeur de voiture (allume-cigare)','Voiture',0]);
+const CART={'Trousse de premiers secours':1,'Couvertures de survie':2,'Lampe frontale':1,'Batterie externe chargée':1,'Câbles de charge':1,'Gants de travail':1,'Sifflet':1,'Couverture chaude / sac de couchage':1,'Carte papier de la région':1,'Extincteur':1,'Masques FFP2':2,'Sacs poubelle':1,'Ruban adhésif / chatterton':1,'Couteau multifonction':1,'Pastilles de purification':1,'Gilet jaune + triangle de signalisation':1,'Câbles de démarrage':1,'Pelle pliante / grattoir à glace':1,'Chargeur de voiture (allume-cigare)':1};
+const WK={maison:['have','target','🏠 Maison','à la maison'],sac:['bag','tbag','🎒 Sac','du sac'],voiture:['car','tcar','🚗 Voiture','de la voiture']};
+const CARWARN='<div class="alert w">🌡️ <b>Une voiture chauffe l\'été et gèle l\'hiver.</b> Gardez-y conserves, barres, eau en bouteilles (un peu de place pour la glace). Évitez médicaments, batterie externe, briquets, aérosols. Vérifiez le kit à chaque changement de saison.</div>';
+const carItems=()=>S.gear.filter(g=>+g.tcar>0);
+function gearSegment(wh){return `<div class="seg">${['maison','sac','voiture'].map(k=>`<button class="${wh===k?'on':''}" data-act="gwhere" data-k="${k}">${WK[k][2]}</button>`).join('')}</div>`}
+views.gear=()=>{const wh=S.ui.gwhere||'maison',[hk,tk]=WK[wh],list=S.gear.filter(g=>wh==='maison'?(+g.target>0||(!(+g.tbag>0)&&!(+g.tcar>0))):+g[tk]>0),cats=[...new Set(list.map(g=>g.cat))];
+  let s=0;list.forEach(g=>{s+=Math.min(1,(+g[hk]||0)/Math.max(1,+g[tk]||(wh==='maison'?1:0)))});const pc=list.length?Math.round(s/list.length*100):0,cl=S.plan.carCheck?-dleft(S.plan.carCheck):null;
+  return gearSegment(wh)+(wh==='voiture'?CARWARN:'')+`<div class="card"><div class="row sp"><h2>Matériel ${WK[wh][3]}</h2><b>${pc} %</b></div><div class="bar"><i style="width:${pc}%"></i></div>
+  ${wh==='voiture'?`<p class="small muted" style="margin:8px 0 0">${cl===null?'Jamais vérifié.':'Dernière vérification : '+dfr(S.plan.carCheck)+' ('+cl+' j).'}</p>`:''}
+  <div class="row" style="margin-top:10px"><button class="btn s" data-act="gearEdit">➕ Ajouter</button><button class="btn s g" data-act="gearSuggest">📥 Liste suggérée</button>${wh==='voiture'?'<button class="btn s g" data-act="carChecked">✔ Voiture vérifiée</button>':''}</div></div>
+  ${cats.length?cats.map(c=>`<div class="card"><h3>${esc(c)}</h3>${list.filter(g=>g.cat===c).map(g=>{const have=+g[hk]||0,tg=+g[tk]||1,ok=have>=tg,ck=g.check?dleft(g.check):null,other=wh==='maison'?[+g.tbag>0?`🎒 ${+g.bag||0}/${+g.tbag}`:'',+g.tcar>0?`🚗 ${+g.car||0}/${+g.tcar}`:''].filter(Boolean).join(' · '):'';
+   return `<div class="item"><div class="nm" data-act="gearEdit" data-id="${g.id}" style="cursor:pointer"><b>${esc(g.name)}</b> <span class="chip ${ok?'ok':'mid'}">objectif ${tg}</span>${g.check?` <span class="chip ${ck<=0?'bad':''}">à tester ${dfr(g.check)}</span>`:''}<small>${other?other+' · ':''}${esc(g.loc||'')}</small></div><div class="qty"><button data-act="gearQty" data-id="${g.id}" data-d="-1" data-w="${wh}">−</button><b>${have}</b><button data-act="gearQty" data-id="${g.id}" data-d="1" data-w="${wh}">+</button></div></div>`}).join('')}</div>`).join(''):`<div class="card muted">${wh==='maison'?'Aucun matériel. Ajoutez la liste suggérée puis ajustez les quantités.':'Aucun équipement prévu '+(wh==='sac'?'pour le sac':'pour la voiture')+'. Touchez « Liste suggérée ».'}</div>`}`};
+acts.gearSuggest=()=>{let n=0;GEAR.forEach(([name,cat,target])=>{const ex=S.gear.find(g=>g.name===name);if(ex){if(ex.tbag===undefined){ex.tbag=BAGT[name]||0;ex.bag=ex.bag||0}if(ex.tcar===undefined){ex.tcar=CART[name]||0;ex.car=ex.car||0}}else{S.gear.push({id:rid(8),name,cat,target,have:0,tbag:BAGT[name]||0,bag:0,tcar:CART[name]||0,car:0,loc:'',check:''});n++}});save();render();toast(n+' éléments ajoutés')};
+acts.gearQty=a=>{const g=S.gear.find(x=>x.id===a.dataset.id),k=WK[a.dataset.w||'maison'][0];g[k]=Math.max(0,(+g[k]||0)+ +a.dataset.d);save();render()};
+acts.gearEdit=a=>{const g=S.gear.find(x=>x.id===a.dataset.id)||{id:'',name:'',cat:'Autre',target:1,have:0,tbag:0,bag:0,tcar:0,car:0,loc:'',check:''};
+  modal(`<h2>${g.id?'Modifier':'Ajouter'} un équipement</h2><label>Nom</label><input id="gn" value="${esc(g.name)}"><label>Catégorie</label><input id="gc" list="gcl" value="${esc(g.cat)}"><datalist id="gcl">${[...new Set(GEAR.map(x=>x[1]))].map(c=>`<option>${c}</option>`).join('')}</datalist>
+  <h3 style="margin-top:12px">🏠 À la maison</h3><div class="row"><div class="grow"><label>Possédé</label><input id="gh" type="number" min="0" value="${+g.have||0}"></div><div class="grow"><label>Objectif</label><input id="gt" type="number" min="0" value="${+g.target||0}"></div></div>
+  <h3 style="margin-top:12px">🎒 Dans le sac d'évacuation</h3><div class="row"><div class="grow"><label>Dans le sac</label><input id="gb" type="number" min="0" value="${+g.bag||0}"></div><div class="grow"><label>Objectif (0 = pas dans le sac)</label><input id="gtb" type="number" min="0" value="${+g.tbag||0}"></div></div>
+  <h3 style="margin-top:12px">🚗 Dans la voiture</h3><div class="row"><div class="grow"><label>Dans la voiture</label><input id="gcar" type="number" min="0" value="${+g.car||0}"></div><div class="grow"><label>Objectif (0 = pas dans la voiture)</label><input id="gtcar" type="number" min="0" value="${+g.tcar||0}"></div></div>
+  <label>Emplacement</label><input id="gl" value="${esc(g.loc||'')}" placeholder="placard entrée…"><label>Prochain test / renouvellement (piles, extincteur…)</label><input id="gk" type="date" value="${esc(g.check||'')}">
+  <div class="row" style="margin-top:14px"><button class="btn grow" data-act="gearSave" data-id="${g.id}">Enregistrer</button>${g.id?`<button class="btn d" data-act="gearDel" data-id="${g.id}">Supprimer</button>`:''}<button class="btn g" data-act="close">Annuler</button></div>`)};
+acts.gearSave=a=>{const n=$('#gn').value.trim();if(!n)return;const o={name:n,cat:$('#gc').value.trim()||'Autre',have:+$('#gh').value||0,target:+$('#gt').value||0,bag:+$('#gb').value||0,tbag:+$('#gtb').value||0,car:+$('#gcar').value||0,tcar:+$('#gtcar').value||0,loc:$('#gl').value.trim(),check:$('#gk').value};
+  if(a.dataset.id)Object.assign(S.gear.find(x=>x.id===a.dataset.id),o);else S.gear.push(Object.assign({id:rid(8)},o));save();closeModal();render()};
+acts.carChecked=()=>{S.plan.carCheck=todayISO();save();render();toast('Vérification de la voiture enregistrée')};
+/* vivres de la voiture : kit suggéré + avertissement */
+acts.carFoodKit=()=>{const pe=Math.max(1,+S.profile.people||1),kit=[['Bouteille d\'eau 1,5 L',2*pe],['Barres de céréales',6*pe],['Fruits secs / noix 200 g',pe],['Biscuits secs 500 g',1]];let n=0;
+  kit.forEach(([nm,q])=>{if(S.food.some(f=>f.where==='voiture'&&f.name===nm))return;const p=FOOD_PRESETS.find(x=>x[0]===nm);if(!p)return;S.food.push({id:rid(8),name:nm,cat:p[1],qty:q,unit:p[2],v:p[3],exp:'',loc:'coffre',where:'voiture'});n++});save();render();toast(n?n+' produits ajoutés : pensez à noter les dates':'Déjà ajouté')};
+{const _v=views.stocks;views.stocks=()=>{const h=_v();return (S.ui.fwhere==='voiture'?h.replace(/(<div class="seg">.*?<\/div>)/s,'$1'+CARWARN+'<div class="row" style="margin-bottom:10px"><button class="btn s g" data-act="carFoodKit">📥 Kit vivres voiture</button></div>'):h)}}
+{const _f=acts.foodEdit;acts.foodEdit=a=>{_f(a);const sel=$('#fw');if(sel&&!$('#fw option[value=voiture]')){const o=document.createElement('option');o.value='voiture';o.textContent='🚗 Dans la voiture';if((S.food.find(f=>f.id===a.dataset.id)||{where:S.ui.fwhere}).where==='voiture')o.selected=true;sel.appendChild(o)}}}
 /* ================= Démarrage ================= */
 setNet();render();
 if(window.visualViewport===undefined){}
