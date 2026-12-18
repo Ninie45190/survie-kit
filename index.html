@@ -206,6 +206,8 @@ a.mrow{text-decoration:none}
 .call.hot{background:var(--bad);color:#fff;padding:16px 4px}.call.hot b{font-size:2rem}.call.hot span{display:block;font-weight:700}.call.hot small{color:#fff;opacity:.9}
 .u-eu{margin:6px 4px 0;font-size:.88rem;color:var(--mut);text-align:center}.u-eu a{font-weight:700}
 .stat.wide{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px}.stat.wide span{text-align:right}
+.zc{cursor:pointer}.zk{cursor:pointer;padding:12px 0;border-top:1px solid var(--line)}.zk:first-of-type{border-top:0;padding-top:0}
+.zch{display:flex;flex-wrap:wrap;gap:6px}.zch button{background:var(--card2);color:var(--tx);border:0;padding:10px 14px;font-weight:700;cursor:pointer;border-radius:0}.zch button.on{background:var(--tx);color:var(--card)}
 </style>
 </head>
 <body>
@@ -12636,7 +12638,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Cop
 const KEY='survie_v1';
 const defaults=()=>({
   me:{id:rid(5),name:''},
-  profile:{people:1,pets:1,waterDay:3,kcalDay:2000,targetDays:3,bagDays:2},cash:{have:0,days:7,food:15,pet:3,misc:10,fuel:70,health:40,margin:20},
+  profile:{people:1,pets:0,waterDay:3,kcalDay:2000,targetDays:3,bagDays:2},cash:{have:0,days:7,food:15,pet:3,misc:10,fuel:70,health:40,margin:20},
   food:[],gear:[],bag:{checked:{},custom:[],last:null},
   contacts:[],plan:{},msgs:[],peers:{},exported:{},group:'',
   ui:{tab:'home',msgTab:'chat',thread:'*',theme:'light',ev:null,done:{},stealth:false,evStart:0}
@@ -12732,9 +12734,9 @@ function clearTimers(){while(timers.length){const t=timers.pop();clearInterval(t
 function renderNav(){const t=S.ui.tab,sub=SUB[t],inPrep=PREP.some(x=>x[0]===t);if(inPrep)S.ui.prep=t;
   const n=typeof stockAlerts==='function'?stockAlerts().n:0;
   $('#nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${t===k||(k==='prep'&&inPrep)?'on':''}" data-act="tab" data-k="${k}"><span class="ni">${i}${k==='prep'&&n?`<span class="bdg">${n}</span>`:''}</span><span>${l}</span></button>`).join('');
-  const title=sub?`${sub[0]} ${sub[1]}`:t==='urg'?'🚨 Urgence':inPrep?'📦 Préparer':t==='guides'?'📖 Fiches':'Survie';
-  $('#top').innerHTML=(sub?`<button class="back" data-act="tab" data-k="${t==='more'?'home':t==='news'?(S.ui.newsFrom||'more'):(['stocks','gear','bag'].includes(t)&&S.ui.fromList)?S.ui.fromList:'more'}" aria-label="Retour">‹</button>`:'')+`<b>${title}</b>${t==='home'?'<span class="net" id="net"></span>':''}`
-   +(t==='urg'||t==='home'?'':`<button class="sosb" data-act="sosOpen" aria-label="Urgence">${sub?'🚨':'🚨 Urgence'}</button>`)
+  const title=sub?`${sub[0]} ${sub[1]}`:t==='urg'?'🚨 Urgence':t==='etat'?'📊 État des stocks':t==='creer'?'🧰 Créer mes stocks':t==='guides'?'📖 Conseils':'Survie';
+  $('#top').innerHTML=(sub?`<button class="back" data-act="tab" data-k="${t==='more'?'home':t==='news'?(S.ui.newsFrom||'more'):(['stocks','gear','bag'].includes(t)&&S.ui.fromList)?S.ui.fromList:'more'}" aria-label="Retour">‹</button>`:'')+`<b>${title}</b>${t==='etat'?'<span class="net" id="net"></span>':''}`
+   +(['urg','home','etat','creer','guides'].includes(t)?'':`<button class="sosb" data-act="sosOpen" aria-label="Urgence">${sub?'🚨':'🚨 Urgence'}</button>`)
    +(sub||t==='urg'?'':'<button class="gear" data-act="tab" data-k="more" aria-label="Plus">⚙️</button>');
   setNet()}
 function render(){clearTimers();renderNav();const v=views[S.ui.tab]||views.home;$('#view').innerHTML=(typeof prepBar==='function'?prepBar():'')+(typeof stockBanner==='function'?stockBanner():'')+v();if(typeof updateBadge==='function')updateBadge();(after[S.ui.tab]||(()=>{}))();window.scrollTo(0,0);applyTheme()}
@@ -13699,6 +13701,181 @@ views.voiture=()=>{if(!S.gear.some(g=>+g.tcar>0)){carSuggest();save()}
 /* navigation : l'ancien « Préparer » mène à Maison, les anciens écrans deviennent des détails */
 {const _t=acts.tab;acts.tab=a=>{if(a.dataset.k==='prep'){const p=S.ui.prep;a={dataset:{k:['maison','sac','voiture'].includes(p)?p:'maison'}}}if(['stocks','gear','bag'].includes(a.dataset.k)&&a.dataset.k!==S.ui.tab&&!['stocks','gear','bag'].includes(S.ui.tab)){S.ui.fromList=['maison','sac','voiture'].includes(S.ui.tab)?S.ui.tab:null}_t(a)}}
 {const _h=acts.homeGo;acts.homeGo=a=>{const t=a.dataset.t,w=a.dataset.w;if(['stocks','gear','bag'].includes(t)){const pl=t==='bag'?'sac':(w||'maison');S.ui.tab=['maison','sac','voiture'].includes(pl)?pl:'maison';S.ui.fwhere=S.ui.gwhere=pl;save();render();return}_h(a)}}
+/* ================= REFONTE : 4 onglets (État · Créer · Conseils · Urgence) ================= */
+/* Zones : m = maison, s = sac, c = voiture (toute l'année), e = kit été, h = kit hiver */
+const ZN={m:'Maison',s:'Sac d\'évacuation',c:'Voiture',e:'Kit été',h:'Kit hiver'};
+const ZCAT=['Eau et nourriture','Matériel','Santé et hygiène','Vêtements et couchage','Papiers et argent liquide','Animaux'];
+/* [nom, catégorie, unité, mode, quantité, zones, périssable]
+   mode : pd = par personne et par jour · p = par personne · f = fixe · ad = par animal et par jour · ap = par animal */
+const ZCATALOG=[
+['Eau en bouteilles de 1,5 L','Eau et nourriture','bouteilles','pd',{m:2,s:1,c:1},'msc',1],
+['Plats cuisinés en conserve','Eau et nourriture','boîtes','pd',1,'ms',1],
+['Conserves de légumes ou de légumineuses','Eau et nourriture','boîtes','pd',1,'m',1],
+['Conserves de poisson ou de viande','Eau et nourriture','boîtes','pd',.5,'ms',1],
+['Riz, pâtes, semoule (paquets de 500 g)','Eau et nourriture','paquets','pd',.25,'m',1],
+['Biscuits secs, barres de céréales','Eau et nourriture','paquets','pd',.5,'msc',1],
+['Fruits secs et oléagineux','Eau et nourriture','sachets','pd',.25,'msc',1],
+['Pain suédois, biscottes','Eau et nourriture','paquets','pd',.25,'m',1],
+['Compotes en gourde, aliments sucrés','Eau et nourriture','pièces','pd',.5,'ms',1],
+['Lait UHT ou boisson végétale','Eau et nourriture','litres','pd',.5,'m',1],
+['Café, thé, sucre','Eau et nourriture','paquets','f',1,'m',1],
+['Huile, sel, épices','Eau et nourriture','lots','f',1,'m',0],
+['Eau supplémentaire (canicule)','Eau et nourriture','bouteilles','f',2,'e',1],
+['Thermos de boisson chaude','Eau et nourriture','pièce','f',1,'h',0],
+['Barres énergétiques en plus','Eau et nourriture','pièces','f',4,'h',1],
+['Radio à piles ou à manivelle','Matériel','pièce','f',1,'ms',0],
+['Lampe de poche ou frontale','Matériel','pièces','p',1,'msc',0],
+['Piles de rechange','Matériel','lots','f',2,'ms',0],
+['Batterie externe chargée','Matériel','pièce','f',1,'msc',0],
+['Câbles de charge','Matériel','pièces','f',1,'msc',0],
+['Chargeur de voiture 12 V','Matériel','pièce','f',1,'c',0],
+['Réchaud et combustible','Matériel','pièce','f',1,'m',0],
+['Briquets ou allumettes','Matériel','pièces','f',2,'ms',0],
+['Ouvre-boîte manuel','Matériel','pièce','f',1,'m',0],
+['Couteau multifonction','Matériel','pièce','f',1,'ms',0],
+['Ruban adhésif solide','Matériel','rouleau','f',1,'ms',0],
+['Sacs poubelle','Matériel','lots','f',1,'ms',0],
+['Pastilles de purification d\'eau','Matériel','boîte','f',1,'ms',1],
+['Extincteur','Matériel','pièce','f',1,'m',0],
+['Détecteur de fumée','Matériel','pièce','f',1,'m',0],
+['Détecteur de monoxyde de carbone','Matériel','pièce','f',1,'m',0],
+['Bougies ou lanternes LED','Matériel','pièces','f',3,'m',0],
+['Carte papier de la région','Matériel','pièce','f',1,'msc',0],
+['Boussole','Matériel','pièce','f',1,'s',0],
+['Sifflet','Matériel','pièces','p',1,'s',0],
+['Corde','Matériel','pièce','f',1,'s',0],
+['Miroir de signalisation','Matériel','pièce','f',1,'s',0],
+['Gants de travail','Matériel','paires','p',1,'ms',0],
+['Gilet jaune','Matériel','pièces','p',1,'c',0],
+['Triangle de signalisation','Matériel','pièce','f',1,'c',0],
+['Câbles de démarrage','Matériel','pièce','f',1,'c',0],
+['Kit anti-crevaison ou roue de secours','Matériel','pièce','f',1,'c',0],
+['Grattoir à glace et raclette','Matériel','pièce','f',1,'h',0],
+['Pelle pliante','Matériel','pièce','f',1,'h',0],
+['Chaînes ou chaussettes à neige','Matériel','jeu','f',1,'h',0],
+['Pochettes chauffantes','Matériel','pièces','p',2,'h',1],
+['Pare-soleil de pare-brise','Matériel','pièce','f',1,'e',0],
+['Brumisateur ou serviettes à humidifier','Matériel','pièce','f',1,'e',0],
+['Trousse de premiers secours','Santé et hygiène','trousse','f',1,'msc',0],
+['Médicaments personnels (1 semaine d\'avance)','Santé et hygiène','lots','f',1,'ms',1],
+['Copies des ordonnances','Santé et hygiène','lot','f',1,'ms',0],
+['Masques FFP2','Santé et hygiène','pièces','p',2,'ms',0],
+['Papier toilette','Santé et hygiène','rouleaux','pd',.25,'ms',0],
+['Lingettes, savon, gel hydroalcoolique','Santé et hygiène','lots','f',1,'msc',0],
+['Brosse à dents et dentifrice','Santé et hygiène','kits','p',1,'ms',0],
+['Lunettes de rechange ou lentilles','Santé et hygiène','paires','f',1,'ms',0],
+['Eau de Javel (pour rendre l\'eau potable)','Santé et hygiène','flacon','f',1,'m',1],
+['Crème solaire','Santé et hygiène','tube','f',1,'e',1],
+['Couvertures de survie','Vêtements et couchage','pièces','p',1,'msc',0],
+['Couvertures chaudes','Vêtements et couchage','pièces','p',1,'mh',0],
+['Sacs de couchage','Vêtements et couchage','pièces','p',1,'m',0],
+['Vêtements chauds de rechange','Vêtements et couchage','tenues','p',1,'sh',0],
+['Bonnet et gants chauds','Vêtements et couchage','paires','p',1,'sh',0],
+['Chaussettes et sous-vêtements de rechange','Vêtements et couchage','lots','p',2,'s',0],
+['Poncho de pluie','Vêtements et couchage','pièces','p',1,'s',0],
+['Chapeau ou casquette','Vêtements et couchage','pièces','p',1,'e',0],
+['Espèces en petites coupures','Papiers et argent liquide','€','pd',{m:20,s:20,c:10},'msc',0],
+['Pochette étanche avec copies des papiers','Papiers et argent liquide','pochette','f',1,'ms',0],
+['Liste papier des numéros importants','Papiers et argent liquide','feuille','f',1,'ms',0],
+['Double des clés','Papiers et argent liquide','jeu','f',1,'ms',0],
+['Clé USB avec scans des papiers','Papiers et argent liquide','pièce','f',1,'m',0],
+['Croquettes ou pâtée','Animaux','kg','ad',.25,'ms',1],
+['Eau pour l\'animal','Animaux','litres','ad',.3,'ms',0],
+['Caisse de transport','Animaux','pièces','ap',1,'ms',0],
+['Laisse ou harnais','Animaux','pièces','ap',1,'ms',0],
+['Copie du carnet de santé','Animaux','pièces','ap',1,'ms',0]
+];
+const ZSUG={m:3,s:3,c:1};
+const ZDAYS=[1,2,3,5,7,10,14];
+function zInit(){if(!S.z||typeof S.z!=='object')S.z={};const z=S.z;z.days=Object.assign({m:3,s:3,c:1},z.days||{});z.it=z.it||{};z.cu=z.cu||[];z.act=z.act||'m';if(!z.seen)z.seen=0}
+zInit();
+const zPeople=()=>Math.max(1,+S.profile.people||1),zPets=()=>Math.max(0,+S.profile.pets||0);
+const zDays=l=>S.z.days[l==='e'||l==='h'?'c':l]||1;
+function zNeed(x,l){const q=typeof x[4]==='object'?(x[4][l]||0):x[4],d=zDays(l),p=zPeople(),a=zPets();
+  const n={pd:q*p*d,p:q*p,f:q,ad:q*a*d,ap:q*a}[x[3]];return Math.max(1,Math.ceil(n-1e-9))}
+/* éléments d'un ensemble de lettres */
+function zItems(letters){const out=[];
+  letters.forEach(l=>{
+    ZCATALOG.forEach(x=>{if(!x[5].includes(l))return;if(x[1]==='Animaux'&&!zPets())return;
+      const key=l+'|'+x[0],st=S.z.it[key]||{};if(st.off)return;
+      out.push({key,l,cat:x[1],name:x[0],unit:x[2],need:zNeed(x,l),x:x[6],have:+st.h||0,exp:st.x||'',custom:false})});
+    S.z.cu.filter(c=>c.l===l).forEach(c=>{const key=l+'|'+c.id,st=S.z.it[key]||{};out.push({key,l,cat:c.cat,name:c.name,unit:'',need:Math.max(1,+c.q||1),x:c.x?1:0,have:+st.h||0,exp:st.x||'',custom:true,id:c.id})})});
+  return out}
+const zSets={m:['m'],s:['s'],c:['c','e','h'],e:['c','e'],h:['c','h']};
+const zPct=it=>it.length?Math.round(it.reduce((a,i)=>a+Math.min(1,i.have/i.need),0)/it.length*100):0;
+const zDone=it=>it.filter(i=>i.have>=i.need).length;
+function zAuto(l){const it=zItems(zSets[l]),d=zDays(l),w=it.find(i=>i.name.startsWith('Eau en bouteilles')),
+  f=it.filter(i=>i.cat==='Eau et nourriture'&&!i.name.startsWith('Eau ')&&!['Café, thé, sucre','Huile, sel, épices','Thermos de boisson chaude','Barres énergétiques en plus'].includes(i.name)&&i.unit!=='');
+  const wd=w?Math.min(1,w.have/w.need)*d:0,fd=f.length?f.reduce((a,i)=>a+Math.min(1,i.have/i.need),0)/f.length*d:0;return{d,wd,fd,hasFood:f.length>0}}
+const zRel=n=>n<0?`périmé depuis ${-n} j`:n===0?'périme aujourd\'hui':`dans ${n} j`;
+function zExpiring(){const out=[];['m','s','c','e','h'].forEach(l=>zItems([l]).forEach(i=>{if(i.exp&&i.have>0){const n=dleft(i.exp);if(n!==null&&n<=60)out.push({i,n})}}));return out.sort((a,b)=>a.n-b.n)}
+/* alertes (badge) */
+stockAlerts=function(){const e=zExpiring(),ex=e.filter(x=>x.n<0).length,so=e.filter(x=>x.n>=0&&x.n<=30).length;return{expired:ex,soon:so,bag:0,n:ex+so}};
+
+/* ---------- Onglet 1 : État ---------- */
+function zBar(p){return `<div class="bar"><i style="width:${p}%"></i></div>`}
+function zCard(l,title){const it=zItems(zSets[l]),p=zPct(it),a=l==='m'||l==='s'?zAuto(l):null,
+  ex=zExpiring().filter(x=>zSets[l].includes(x.i.l)),nx=ex[0];
+  return `<div class="card zc" data-act="zgo" data-l="${l}"><div class="row sp"><h2>${title}</h2><b class="zp">${p} %</b></div>${zBar(p)}
+  <p class="small muted" style="margin:8px 0 0">${zDone(it)} / ${it.length} éléments au complet · pour ${zDays(l)} j · ${zPeople()} pers.${zPets()?' + '+zPets()+' animal':''}</p>
+  ${a?`<p class="small" style="margin:6px 0 0">💧 eau ≈ <b>${fmt(a.wd,1)} j</b> · 🥫 vivres ≈ <b>${fmt(a.fd,1)} j</b> <span class="muted">(objectif ${a.d} j)</span></p>`:''}
+  ${nx?`<p class="small" style="margin:6px 0 0;color:var(--${nx.n<0?'bad':'mid'})">⏰ ${esc(nx.i.name)} : ${zRel(nx.n)}</p>`:''}</div>`}
+function zKit(l){const it=zItems(zSets[l]),p=zPct(it),now=carNow()===(l==='h'?'hiver':'ete');
+  return `<div class="zk" data-act="zgo" data-l="${l}"><div class="row sp"><b>${l==='h'?'❄️ Kit hiver':'☀️ Kit été'}${now?' <span class="chip ok">en ce moment</span>':''}</b><b class="zp">${p} %</b></div>${zBar(p)}<p class="small muted" style="margin:6px 0 0">${zDone(it)} / ${it.length} éléments</p></div>`}
+views.etat=()=>{const ex=zExpiring();
+  const hello=!S.z.seen?`<div class="alert i" data-act="zgo" data-l="m" style="cursor:pointer"><b>Commencez ici</b> : indiquez votre foyer et le nombre de jours à prévoir, puis cochez ce que vous avez déjà. <span class="muted">→ Créer mes stocks</span></div>`:'';
+  const exp=ex.length?`<div class="card"><h2>⏰ Péremptions proches</h2>${ex.slice(0,6).map(x=>`<div class="todo ${x.n<0?'bad':'w'}" data-act="zgo" data-l="${x.i.l}"><span class="dot"></span><div><b>${esc(x.i.name)}</b><br><small class="muted">${ZN[x.i.l==='e'||x.i.l==='h'||x.i.l==='c'?'c':x.i.l]}${x.i.l==='e'?' (kit été)':x.i.l==='h'?' (kit hiver)':''} · ${zRel(x.n)}</small></div><i>›</i></div>`).join('')}${ex.length>6?`<p class="small muted">… et ${ex.length-6} autre(s)</p>`:''}</div>`:'';
+  const cv=zItems(zSets.c);
+  return hello+exp+zCard('m','🏠 Maison')
+   +`<div class="card"><h2>🚗 Voiture</h2><p class="small muted" style="margin:0 0 10px">Un kit pour l'été, un pour l'hiver : le matériel commun est compté dans les deux.</p>${zKit('e')}${zKit('h')}</div>`
+   +zCard('s','🎒 Sac d\'évacuation')}
+acts.zgo=a=>{const l=a.dataset.l;S.z.act=l==='e'||l==='h'?'c':l;S.ui.tab='creer';save();render()};
+
+/* ---------- Onglet 2 : Créer ---------- */
+function zStep(f,l,v,min,max){return `<div class="row sp" style="margin:6px 0"><span>${l}</span><span class="row" style="gap:6px"><button class="btn s g" data-act="zn" data-f="${f}" data-d="-1">−</button><b style="min-width:26px;text-align:center">${v}</b><button class="btn s g" data-act="zn" data-f="${f}" data-d="1">+</button></span></div>`}
+acts.zn=a=>{const f=a.dataset.f,d=+a.dataset.d,v=Math.max(f==='people'?1:0,Math.min(20,(+S.profile[f]||0)+d));S.profile[f]=v;S.z.seen=1;save();const y=scrollY;render();scrollTo(0,y)};
+acts.zz=a=>{S.z.act=a.dataset.l;save();render()};
+acts.zd=a=>{S.z.days[S.z.act]=+a.dataset.d;S.z.seen=1;save();const y=scrollY;render();scrollTo(0,y)};
+const ZADV={m:'Recommandation européenne (stratégie de préparation, 2025) : être autonome <b>au moins 72 h</b> (3 jours). La Suède et la Finlande conseillent <b>7 jours</b> : à viser si vous avez la place.',
+ s:'Le sac sert à partir vite : <b>72 h</b> (3 jours) d\'autonomie, comme pour la maison. Plus lourd, il devient pénible à porter.',
+ c:'En voiture, on prévoit une panne ou un blocage : <b>1 jour</b> suffit en général (2 en cas de neige ou de grand froid). L\'eau supporte mal la chaleur et le gel.'};
+function zRows(it){const cats=ZCAT.filter(c=>it.some(i=>i.cat===c)).concat([...new Set(it.map(i=>i.cat))].filter(c=>!ZCAT.includes(c)));
+  return cats.map(c=>{const l=it.filter(i=>i.cat===c);return `<h3 class="cat">${c} <span class="muted small">${zDone(l)}/${l.length}</span></h3>`+l.map(i=>{const n=dleft(i.exp),ok=i.have>=i.need,
+    sub=`à avoir : ${i.need}${i.unit?' '+i.unit:''}${i.have&&!ok?` · vous : ${i.have}`:''}${i.exp?` · ${zRel(n)}`:''}`;
+    return ckRow({on:ok,attrs:`data-chg="zck" data-k="${esc(i.key)}"`},esc(i.name)+(i.have&&!ok?` <span class="chip mid">${i.have}/${i.need}</span>`:''),`<span style="${n!==null&&n<0&&i.have?'color:var(--bad)':''}">${sub}</span>`,{a:'zedit',d:`data-k="${esc(i.key)}"`})}).join('')}).join('')}
+acts.zck=t=>{const k=t.dataset.k,it=zItems(['m','s','c','e','h']).find(i=>i.key===k);if(!it)return;const st=S.z.it[k]=S.z.it[k]||{};st.h=t.checked?it.need:0;S.z.seen=1;save();const y=scrollY;render();scrollTo(0,y)};
+views.creer=()=>{const L=S.z.act,sets=zSets[L],all=zItems(sets),p=zPct(all);
+  let h=`<div class="card"><h2>👪 Mon foyer</h2>${zStep('people','Personnes',zPeople())}${zStep('pets','Animaux',zPets())}</div>`
+  +`<div class="pseg">${[['m','🏠 Maison'],['c','🚗 Voiture'],['s','🎒 Sac']].map(([k,t])=>`<button class="${L===k?'on':''}" data-act="zz" data-l="${k}">${t}</button>`).join('')}</div>`
+  +`<div class="card"><h2>📅 Pour combien de jours ?</h2><div class="zch">${ZDAYS.map(d=>`<button class="${zDays(L)===d?'on':''}" data-act="zd" data-d="${d}">${d} j${ZSUG[L]===d?' ★':''}</button>`).join('')}</div>
+   <p class="small" style="margin:10px 0 0">★ conseillé. ${ZADV[L]}</p>
+   <p class="small muted" style="margin:6px 0 0">Les quantités ci-dessous se calculent pour ${zPeople()} personne(s)${zPets()?` et ${zPets()} animal`:''}, sur ${zDays(L)} jour(s).</p></div>`
+  +`<div class="card"><div class="row sp"><h2>${ZN[L]}</h2><b>${p} %</b></div>${zBar(p)}<p class="small muted" style="margin:8px 0 0">${zDone(all)} / ${all.length} éléments cochés. Cochez ce que vous avez déjà ; touchez un nom pour indiquer la quantité et la date de péremption.</p><div class="row" style="margin-top:10px"><button class="btn s g" data-act="zadd">➕ Ajouter un élément</button></div></div>`;
+  if(L==='c')h+=`<div class="alert w">${carNow()==='hiver'?'❄️ <b>Kit hiver (novembre à mars).</b> L\'eau gèle dans la voiture : ne remplissez pas les bouteilles à ras bord.':'☀️ <b>Kit été (avril à octobre).</b> La chaleur dégrade l\'eau et les médicaments.'}${CARTIPS}</div>`;
+  if(L==='c'){const cur=carNow()==='hiver'?'h':'e';
+    [['c','🚗 Toute l\'année'],['e','☀️ Kit été'],['h','❄️ Kit hiver']].forEach(([l,t])=>{const it=zItems([l]);h+=`<div class="card"><div class="row sp"><h2>${t}${l===cur?' <span class="chip ok">en ce moment</span>':''}</h2><b>${zDone(it)}/${it.length}</b></div>${zRows(it)}</div>`})}
+  else h+=`<div class="card">${zRows(all)}</div>`;
+  return h};
+acts.zedit=a=>{const k=a.dataset.k,i=zItems(['m','s','c','e','h']).find(x=>x.key===k);if(!i)return;
+  modal(`<h2>${esc(i.name)}</h2><p class="muted small">À avoir : <b>${i.need}${i.unit?' '+i.unit:''}</b></p><label>Quantité que j'ai<input id="zh" type="number" min="0" inputmode="numeric" value="${i.have}"></label>${i.x?`<label>Date de péremption (la plus proche)<input id="zx" type="date" value="${esc(i.exp)}"></label>`:''}<div class="row" style="margin-top:12px"><button class="btn" data-act="zsave" data-k="${esc(k)}">Enregistrer</button>${i.custom?`<button class="btn g" data-act="zdel" data-k="${esc(k)}">Supprimer</button>`:`<button class="btn g" data-act="zoff" data-k="${esc(k)}">Je n'en ai pas besoin</button>`}<button class="btn g" data-act="closeModal">Annuler</button></div>`)};
+acts.closeModal=()=>closeModal();
+acts.zsave=a=>{const k=a.dataset.k,st=S.z.it[k]=S.z.it[k]||{};st.h=Math.max(0,+$('#zh').value||0);const x=$('#zx');if(x)st.x=x.value;S.z.seen=1;save();closeModal();render()};
+acts.zoff=a=>{const st=S.z.it[a.dataset.k]=S.z.it[a.dataset.k]||{};st.off=1;save();closeModal();toast('Retiré de la liste');render()};
+acts.zdel=a=>{const [l,id]=a.dataset.k.split('|');S.z.cu=S.z.cu.filter(c=>!(c.l===l&&c.id===id));delete S.z.it[a.dataset.k];save();closeModal();render()};
+acts.zadd=()=>{const L=S.z.act,ls=L==='c'?[['c','Voiture, toute l\'année'],['e','Kit été'],['h','Kit hiver']]:[[L,ZN[L]]];
+  modal(`<h2>➕ Ajouter un élément</h2><label>Nom<input id="an" type="text" placeholder="ex. Couches bébé"></label><label>Catégorie<select id="ac">${ZCAT.map(c=>`<option>${c}</option>`).join('')}</select></label>${ls.length>1?`<label>Où<select id="al">${ls.map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label>`:''}<label>Quantité à avoir<input id="aq" type="number" min="1" value="1" inputmode="numeric"></label><label class="item" style="color:var(--tx)"><input id="ax" type="checkbox"> Il a une date de péremption</label><div class="row" style="margin-top:12px"><button class="btn" data-act="zaddSave" data-l="${ls[0][0]}">Ajouter</button><button class="btn g" data-act="closeModal">Annuler</button></div>`)};
+acts.zaddSave=a=>{const n=$('#an').value.trim();if(!n){toast('Indiquez un nom');return}const l=$('#al')?$('#al').value:a.dataset.l;
+  S.z.cu.push({id:'u'+Date.now().toString(36),l,cat:$('#ac').value,name:n,q:Math.max(1,+$('#aq').value||1),x:$('#ax').checked});save();closeModal();render()};
+
+/* ---------- Onglet 4 : Urgence + accès aux outils ---------- */
+{const _u=urgHome;urgHome=()=>_u()+`<h2 class="u-h">Outils</h2><div class="etiles">${[['🛠️','Lampe, sirène, boussole','tools'],['📰','S\'informer','news'],['💬','Messages','msgs'],['📇','Contacts','contacts'],['📋','Plan & infos','plan']].map(([i,t,k])=>`<button class="etile" data-act="tab" data-k="${k}"><span class="ei">${i}</span><b>${t}</b></button>`).join('')}</div>`}
+
+/* ---------- Navigation à 4 onglets ---------- */
+TABS.length=0;TABS.push(['etat','📊','État'],['creer','🧰','Créer'],['guides','📖','Conseils'],['urg','🚨','Urgence']);
+PREP.length=0;
+views.home=views.etat;
+{const _r=render;render=function(){const m={home:'etat',prep:'creer',maison:'creer',sac:'creer',voiture:'creer',stocks:'creer',gear:'creer',bag:'creer'},t=S.ui.tab;
+  if(m[t]){if(t==='maison')S.z.act='m';else if(t==='sac')S.z.act='s';else if(t==='voiture')S.z.act='c';S.ui.tab=m[t]}_r()}}
 /* ================= Démarrage ================= */
 setNet();render();
 if(window.visualViewport===undefined){}
