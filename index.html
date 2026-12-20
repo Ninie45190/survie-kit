@@ -13907,9 +13907,10 @@ views.etat=()=>{const ex=zExpiring(),nd=zNoDate();
   const ndb=nd?`<div class="alert w" data-act="zper1" style="cursor:pointer">📅 <b>${nd}</b> lot(s) sans date de péremption <span class="muted">→ renseigner</span></div>`:'';
   const exp=ex.length?`<div class="card"><h2>⏰ Péremptions proches</h2>${ex.slice(0,6).map(x=>`<div class="todo ${x.n<0?'bad':'w'}" data-act="zgo" data-l="${x.i.l}"><span class="dot"></span><div><b>${esc(x.i.name)}</b><br><small class="muted">${ZN[x.i.l==='e'||x.i.l==='h'||x.i.l==='c'?'c':x.i.l]}${x.i.l==='e'?' (kit été)':x.i.l==='h'?' (kit hiver)':''} · ${zRel(x.n)}</small></div><i>›</i></div>`).join('')}${ex.length>6?`<p class="small muted">… et ${ex.length-6} autre(s)</p>`:''}</div>`:'';
   const cv=zItems(zSets.c);
+  const ver='<p class="small muted" style="text-align:center">Version du 20/12 · stock par éléments, péremption par lots</p>';
   return hello+ndb+exp+zCard('m','🏠 Maison')
    +`<div class="card"><h2>🚗 Voiture</h2><p class="small muted" style="margin:0 0 12px">Un kit pour l'été, un pour l'hiver : le matériel commun est compté dans les deux.</p>${zKit('e')}${zKit('h')}</div>`
-   +zCard('s','🎒 Sac d\'évacuation')}
+   +zCard('s','🎒 Sac d\'évacuation')+ver}
 acts.zgo=a=>{const l=a.dataset.l;S.z.act=l==='e'||l==='h'?'c':l;S.ui.tab='creer';save();render()};
 
 /* ---------- Onglet 2 : Créer ---------- */
@@ -13930,7 +13931,7 @@ views.creer=()=>{if(S.z.per)return zPerPage();const L=S.z.act,sets=zSets[L],all=
   +`<div class="card"><h2>📅 Pour combien de jours ?</h2><div class="zch">${ZDAYS.map(d=>`<button class="${zDays(L)===d?'on':''}" data-act="zd" data-d="${d}">${d} j${ZSUG[L]===d?' ★':''}</button>`).join('')}</div>
    <label class="small" style="display:flex;align-items:center;gap:8px;margin:12px 0 0">Autre durée : <input type="number" min="1" max="365" inputmode="numeric" value="${ZDAYS.includes(zDays(L))?'':zDays(L)}" placeholder="ex. 45" style="width:90px" data-chg="zdn"> jours (jusqu'à 365)</label><p class="small" style="margin:10px 0 0">★ conseillé. ${ZADV[L]}</p>
    <p class="small muted" style="margin:8px 0 0">Les quantités ci-dessous se calculent pour ${zPeople()} personne(s)${zPets()?` et ${zPets()} animal`:''}, sur ${zDays(L)} jour(s).</p></div>`
-  +`<div class="card"><div class="row sp"><h2>${ZN[L]}</h2><b>${p} %</b></div>${zBar(p)}${L==='c'?'':zTenirHtml(sets,zDays(L))}<p class="small muted" style="margin:8px 0 0">${zDone(all)} / ${all.length} éléments au complet. Touchez une jauge (ou « Ajouter au stock ») pour saisir ce que vous avez : nom, nombre de paquets et poids de chacun. Les dates se règlent avec le bouton « Péremption » en bas.</p><div class="row" style="margin-top:12px"><button class="btn s" data-act="zstock">➕ Ajouter au stock</button><button class="btn s g" data-act="zadd">Nouvel élément à suivre</button></div></div>`;
+  +`<div class="card"><div class="row sp"><h2>${ZN[L]}</h2><b>${p} %</b></div>${zBar(p)}${L==='c'?'':zTenirHtml(sets,zDays(L))}<p class="small muted" style="margin:8px 0 0">${zDone(all)} / ${all.length} éléments au complet. Touchez une jauge (ou « Ajouter au stock ») pour saisir ce que vous avez : nom, nombre de paquets et poids de chacun. Les dates se règlent avec le bouton « Péremption » en bas.</p><div class="row" style="margin-top:12px"><button class="btn s" data-act="zstock">➕ Ajouter au stock</button><button class="btn s g" data-act="zper1">📅 Péremption</button><button class="btn s g" data-act="zadd">Nouvel élément à suivre</button></div></div>`;
   if(L==='c')h+=`<div class="alert w">${carNow()==='hiver'?'❄️ <b>Kit hiver (novembre à mars).</b> L\'eau gèle dans la voiture : ne remplissez pas les bouteilles à ras bord.':'☀️ <b>Kit été (avril à octobre).</b> La chaleur dégrade l\'eau et les médicaments.'}${CARTIPS}</div>`;
   if(L==='c'){const cur=carNow()==='hiver'?'h':'e';
     [['c','🚗 Toute l\'année'],['e','☀️ Kit été'],['h','❄️ Kit hiver']].forEach(([l,t])=>{const it=zItems([l]);h+=`<div class="card"><div class="row sp"><h2>${t}${l===cur?' <span class="chip ok">en ce moment</span>':''}</h2><b>${zDone(it)}/${it.length}</b></div>${zRows(it)}</div>`})}
