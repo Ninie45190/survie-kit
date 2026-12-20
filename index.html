@@ -13842,7 +13842,8 @@ const ZCATALOG=[
 ['Clé USB avec scans des papiers','Papiers et argent liquide','pièce','f',1,'m',0],
 ['Croquettes ou pâtée','Animaux','g','ad',250,'ms',1],
 ['Eau pour l\'animal','Animaux','L','ad',.3,'ms',0],
-['Caisse de transport','Animaux','pièces','ap',1,'ms',0],
+['Caisse de transport','Animaux','pièces','ap',1,'s',0],
+['Litière (chat, rongeurs)','Animaux','g','ad',100,'ms',0],
 ['Laisse ou harnais','Animaux','pièces','ap',1,'ms',0],
 ['Copie du carnet de santé','Animaux','pièces','ap',1,'ms',0]
 ];
@@ -13850,7 +13851,7 @@ const ZSUG={m:3,s:3,c:1};
 const ZDAYS=[1,2,3,5,7,14,30,60,90];
 const ZREN={'Eau en bouteilles de 1,5 L':'Eau potable','Riz, pâtes, semoule (paquets de 500 g)':'Féculents : riz, pâtes, semoule'};
 /* conditionnement par défaut d'une catégorie mesurée : [quantité par paquet, unité] */
-const ZDEF={'Soupes et bouillons':[50,'cL'],'Eau potable':[1.5,'L'],'Plats cuisinés en conserve':[400,'g'],'Conserves de légumes ou de légumineuses':[400,'g'],'Conserves de poisson ou de viande':[120,'g'],'Féculents : riz, pâtes, semoule':[500,'g'],'Biscuits secs, barres de céréales':[250,'g'],'Fruits secs et oléagineux':[150,'g'],'Pain suédois, biscottes':[250,'g'],'Compotes en gourde, aliments sucrés':[90,'g'],'Lait UHT ou boisson végétale':[1,'L'],'Café, thé, sucre':[500,'g'],'Eau supplémentaire (canicule)':[1.5,'L'],'Barres énergétiques':[126,'g'],'Croquettes ou pâtée':[1000,'g'],'Eau pour l\'animal':[1.5,'L']};
+const ZDEF={'Soupes et bouillons':[50,'cL'],'Eau potable':[1.5,'L'],'Plats cuisinés en conserve':[400,'g'],'Conserves de légumes ou de légumineuses':[400,'g'],'Conserves de poisson ou de viande':[120,'g'],'Féculents : riz, pâtes, semoule':[500,'g'],'Biscuits secs, barres de céréales':[250,'g'],'Fruits secs et oléagineux':[150,'g'],'Pain suédois, biscottes':[250,'g'],'Compotes en gourde, aliments sucrés':[90,'g'],'Lait UHT ou boisson végétale':[1,'L'],'Café, thé, sucre':[500,'g'],'Eau supplémentaire (canicule)':[1.5,'L'],'Barres énergétiques':[126,'g'],'Croquettes ou pâtée':[1000,'g'],'Litière (chat, rongeurs)':[5000,'g'],'Eau pour l\'animal':[1.5,'L']};
 const ZPACK={'Eau potable':6,'Eau supplémentaire (canicule)':6,'Lait UHT ou boisson végétale':6};
 const ZU={g:1,kg:1000,sachets:2,dosettes:7,mL:.001,cL:.01,L:1};
 function zInit(){if(!S.z||typeof S.z!=='object')S.z={};const z=S.z;z.days=Object.assign({m:3,s:3,c:1},z.days||{});z.it=z.it||{};z.cu=z.cu||[];z.st=z.st||[];z.act=z.act||'m';if(!z.seen)z.seen=0;
