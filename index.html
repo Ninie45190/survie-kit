@@ -13850,7 +13850,7 @@ const ZREN={'Eau en bouteilles de 1,5 L':'Eau potable','Riz, pâtes, semoule (pa
 /* conditionnement par défaut d'une catégorie mesurée : [quantité par paquet, unité] */
 const ZDEF={'Eau potable':[1.5,'L'],'Plats cuisinés en conserve':[400,'g'],'Conserves de légumes ou de légumineuses':[400,'g'],'Conserves de poisson ou de viande':[120,'g'],'Féculents : riz, pâtes, semoule':[500,'g'],'Biscuits secs, barres de céréales':[250,'g'],'Fruits secs et oléagineux':[150,'g'],'Pain suédois, biscottes':[250,'g'],'Compotes en gourde, aliments sucrés':[90,'g'],'Lait UHT ou boisson végétale':[1,'L'],'Café, thé, sucre':[500,'g'],'Eau supplémentaire (canicule)':[1.5,'L'],'Barres énergétiques en plus':[50,'g'],'Croquettes ou pâtée':[1000,'g'],'Eau pour l\'animal':[1.5,'L']};
 const ZPACK={'Eau potable':6,'Eau supplémentaire (canicule)':6,'Lait UHT ou boisson végétale':6};
-const ZU={g:1,kg:1000,mL:.001,cL:.01,L:1};
+const ZU={g:1,kg:1000,sachets:2,dosettes:7,mL:.001,cL:.01,L:1};
 function zInit(){if(!S.z||typeof S.z!=='object')S.z={};const z=S.z;z.days=Object.assign({m:3,s:3,c:1},z.days||{});z.it=z.it||{};z.cu=z.cu||[];z.st=z.st||[];z.act=z.act||'m';if(!z.seen)z.seen=0;
   if(!z.mig){Object.keys(z.it).forEach(k=>{const s=z.it[k];if(+s.h>0)z.st.push({id:'m'+rid(4),k,q:+s.h,exp:s.x||'',note:''});delete s.h;delete s.x});z.mig=1}
   const ren=k=>{const[l,n]=[k.slice(0,1),k.slice(2)];return ZREN[n]?l+'|'+ZREN[n]:k};
@@ -13941,9 +13941,9 @@ views.creer=()=>{if(S.z.per)return zPerPage();const L=S.z.act,sets=zSets[L],all=
   return h+`<button class="btn zfab" data-act="zper1">📅 Péremption${zNoDate()?' · '+zNoDate()+' sans date':''}</button>`};
 
 acts.closeModal=()=>closeModal();
-function zQtyFields(i,e){const d=ZDEF[i.name]||[1,i.unit],w=e&&e.w?e.w:d[0],u=e&&e.u?e.u:d[1],opts=i.unit==='g'?['g','kg']:['mL','cL','L'];
+function zQtyFields(i,e){const d=ZDEF[i.name]||[1,i.unit],w=e&&e.w?e.w:d[0],u=e&&e.u?e.u:d[1],opts=i.unit==='g'?(i.name==='Café, thé, sucre'?['g','kg','sachets','dosettes']:['g','kg']):['mL','cL','L'];
   const pk=!!ZPACK[i.name];
-  return `<label>${pk?'Nombre de packs':i.meas?'Nombre de paquets ou de boîtes':'Quantité'+(i.unit?' ('+esc(i.unit)+')':'')}<input id="zq" type="number" min="0" step="any" inputmode="decimal" value="${e&&e.q?e.q:1}"></label>`+(pk?`<label>Bouteilles par pack<input id="zb" type="number" min="1" step="1" inputmode="numeric" value="${e&&e.b?e.b:(e?1:ZPACK[i.name])}"></label>`:'')+(i.meas?`<div class="row" style="gap:8px;align-items:flex-end"><label style="flex:1">${pk?'Contenu d\'une bouteille':'Contenu de chaque paquet'}<input id="zw" type="number" min="0" step="any" inputmode="decimal" value="${w}"></label><label>Unité<select id="zu">${opts.map(o=>`<option${o===u?' selected':''}>${o}</option>`).join('')}</select></label></div>`:'')}
+  return `<label>${pk?'Nombre de packs':i.meas?'Nombre de paquets ou de boîtes':'Quantité'+(i.unit?' ('+esc(i.unit)+')':'')}<input id="zq" type="number" min="0" step="any" inputmode="decimal" value="${e&&e.q?e.q:1}"></label>`+(pk?`<label>Bouteilles par pack<input id="zb" type="number" min="1" step="1" inputmode="numeric" value="${e&&e.b?e.b:(e?1:ZPACK[i.name])}"></label>`:'')+(i.meas?`<div class="row" style="gap:8px;align-items:flex-end"><label style="flex:1">${pk?'Contenu d\'une bouteille':'Contenu de chaque paquet'}<input id="zw" type="number" min="0" step="any" inputmode="decimal" value="${w}"></label><label>Unité<select id="zu">${opts.map(o=>`<option${o===u?' selected':''}>${o}</option>`).join('')}</select></label></div>${i.name==='Café, thé, sucre'?'<p class="small muted">Pour la jauge : 1 sachet de thé compte pour 2 g, 1 dosette de café pour 7 g.</p>':''}`:'')}
 function zAllItems(){return zItems(['m','s','c','e','h'])}
 acts.zstock=a=>{const L=S.z.act,it=zItems(zSets[L]),car=L==='c',cats=[...new Set(it.map(i=>i.cat))],keep={n:$('#zn')?$('#zn').value:'',q:$('#zq')?$('#zq').value:''};
   let k=(a&&a.dataset&&a.dataset.k)||($('#zk')&&$('#zk').value)||it[0].key;const i=it.find(x=>x.key===k)||it[0];k=i.key;
