@@ -13839,7 +13839,7 @@ const ZCATALOG=[
 ['Copie du carnet de santé','Animaux','pièces','ap',1,'ms',0]
 ];
 const ZSUG={m:3,s:3,c:1};
-const ZDAYS=[1,2,3,5,7,10,14];
+const ZDAYS=[1,2,3,5,7,14,30,60,90];
 function zInit(){if(!S.z||typeof S.z!=='object')S.z={};const z=S.z;z.days=Object.assign({m:3,s:3,c:1},z.days||{});z.it=z.it||{};z.cu=z.cu||[];z.act=z.act||'m';if(!z.seen)z.seen=0}
 zInit();
 const zPeople=()=>Math.max(1,+S.profile.people||1),zPets=()=>Math.max(0,+S.profile.pets||0);
@@ -13857,9 +13857,16 @@ function zItems(letters){const out=[];
 const zSets={m:['m'],s:['s'],c:['c','e','h'],e:['c','e'],h:['c','h']};
 const zPct=it=>it.length?Math.round(it.reduce((a,i)=>a+Math.min(1,i.have/i.need),0)/it.length*100):0;
 const zDone=it=>it.filter(i=>i.have>=i.need).length;
-function zAuto(l){const it=zItems(zSets[l]),d=zDays(l),w=it.find(i=>i.name.startsWith('Eau en bouteilles')),
-  f=it.filter(i=>i.cat==='Eau et nourriture'&&!i.name.startsWith('Eau ')&&!['Café, thé, sucre','Huile, sel, épices','Thermos de boisson chaude','Barres énergétiques en plus'].includes(i.name)&&i.unit!=='');
-  const wd=w?Math.min(1,w.have/w.need)*d:0,fd=f.length?f.reduce((a,i)=>a+Math.min(1,i.have/i.need),0)/f.length*d:0;return{d,wd,fd,hasFood:f.length>0}}
+/* kcal par unité (estimations moyennes d'emballages courants) */
+const ZKCAL={'Plats cuisinés en conserve':400,'Conserves de légumes ou de légumineuses':150,'Conserves de poisson ou de viande':250,'Riz, pâtes, semoule (paquets de 500 g)':1750,'Biscuits secs, barres de céréales':1100,'Fruits secs et oléagineux':600,'Pain suédois, biscottes':900,'Compotes en gourde, aliments sucrés':80,'Lait UHT ou boisson végétale':640,'Barres énergétiques en plus':200};
+/* Combien de temps je tiens, d'après ce que j'ai vraiment en stock */
+function zTenir(letters){const it=zItems(letters),p=zPeople(),pets=zPets(),sum=f=>it.reduce((a,i)=>a+f(i),0);
+  const L=sum(i=>/^Eau (en bouteilles|supplémentaire)/.test(i.name)?i.have*1.5:0),wd=Math.max(1,+S.profile.waterDay||3),
+  kc=sum(i=>(ZKCAL[i.name]||0)*i.have),kd=Math.max(500,+S.profile.kcalDay||2000),cr=it.find(i=>i.name==='Croquettes ou pâtée');
+  return{L,drink:L/(p*wd/2),all:L/(p*wd),food:kc/(p*kd),pet:cr&&pets?cr.have/(pets*.25):null}}
+const zJ=n=>n>=100?'100 j et +':fmt(n,1)+' j';
+function zTenirHtml(letters,D){const t=zTenir(letters),c=n=>n>=D?'ok':n>=D/2?'mid':'bad';
+  return `<div class="small" style="margin:8px 0 0;line-height:1.7"><div>💧 Boire : <b>${zJ(t.drink)}</b> <span class="muted">(${fmt(t.L,0)} L en stock)</span></div><div>🚿 Boire, cuisiner et se laver : <b>${zJ(t.all)}</b></div><div>🥫 Se nourrir : <b>${zJ(t.food)}</b> <span class="muted">(${fmt(+S.profile.kcalDay||2000,0)} kcal/pers./j)</span></div>${t.pet!==null?`<div>🐾 Nourriture de l'animal : <b>${zJ(t.pet)}</b></div>`:''}<div class="muted">Objectif : ${D} j. Estimation d'après les quantités saisies.</div></div>`}
 const zRel=n=>n<0?`périmé depuis ${-n} j`:n===0?'périme aujourd\'hui':`dans ${n} j`;
 function zExpiring(){const out=[];['m','s','c','e','h'].forEach(l=>zItems([l]).forEach(i=>{if(i.exp&&i.have>0){const n=dleft(i.exp);if(n!==null&&n<=60)out.push({i,n})}}));return out.sort((a,b)=>a.n-b.n)}
 /* alertes (badge) */
@@ -13867,11 +13874,11 @@ stockAlerts=function(){const e=zExpiring(),ex=e.filter(x=>x.n<0).length,so=e.fil
 
 /* ---------- Onglet 1 : État ---------- */
 function zBar(p){return `<div class="bar"><i style="width:${p}%"></i></div>`}
-function zCard(l,title){const it=zItems(zSets[l]),p=zPct(it),a=l==='m'||l==='s'?zAuto(l):null,
+function zCard(l,title){const it=zItems(zSets[l]),p=zPct(it),
   ex=zExpiring().filter(x=>zSets[l].includes(x.i.l)),nx=ex[0];
   return `<div class="card zc" data-act="zgo" data-l="${l}"><div class="row sp"><h2>${title}</h2><b class="zp">${p} %</b></div>${zBar(p)}
   <p class="small muted" style="margin:8px 0 0">${zDone(it)} / ${it.length} éléments au complet · pour ${zDays(l)} j · ${zPeople()} pers.${zPets()?' + '+zPets()+' animal':''}</p>
-  ${a?`<p class="small" style="margin:8px 0 0">💧 eau ≈ <b>${fmt(a.wd,1)} j</b> · 🥫 vivres ≈ <b>${fmt(a.fd,1)} j</b> <span class="muted">(objectif ${a.d} j)</span></p>`:''}
+  ${l!=='c'?zTenirHtml(zSets[l],zDays(l)):''}
   ${nx?`<p class="small" style="margin:8px 0 0;color:var(--${nx.n<0?'bad':'mid'})">⏰ ${esc(nx.i.name)} : ${zRel(nx.n)}</p>`:''}</div>`}
 function zKit(l){const it=zItems(zSets[l]),p=zPct(it),now=carNow()===(l==='h'?'hiver':'ete');
   return `<div class="zk" data-act="zgo" data-l="${l}"><div class="row sp"><b>${l==='h'?'❄️ Kit hiver':'☀️ Kit été'}${now?' <span class="chip ok">en ce moment</span>':''}</b><b class="zp">${p} %</b></div>${zBar(p)}<p class="small muted" style="margin:8px 0 0">${zDone(it)} / ${it.length} éléments</p></div>`}
@@ -13889,6 +13896,7 @@ function zStep(f,l,v,min,max){return `<div class="row sp" style="margin:8px 0"><
 acts.zn=a=>{const f=a.dataset.f,d=+a.dataset.d,v=Math.max(f==='people'?1:0,Math.min(20,(+S.profile[f]||0)+d));S.profile[f]=v;S.z.seen=1;save();const y=scrollY;render();scrollTo(0,y)};
 acts.zz=a=>{S.z.act=a.dataset.l;save();render()};
 acts.zd=a=>{S.z.days[S.z.act]=+a.dataset.d;S.z.seen=1;save();const y=scrollY;render();scrollTo(0,y)};
+acts.zdn=t=>{const v=Math.max(1,Math.min(365,Math.round(+t.value)||0));if(!v)return;S.z.days[S.z.act]=v;S.z.seen=1;save();render()};
 const ZADV={m:'Recommandation européenne (stratégie de préparation, 2025) : être autonome <b>au moins 72 h</b> (3 jours). La Suède et la Finlande conseillent <b>7 jours</b> : à viser si vous avez la place.',
  s:'Le sac sert à partir vite : <b>72 h</b> (3 jours) d\'autonomie, comme pour la maison. Plus lourd, il devient pénible à porter.',
  c:'En voiture, on prévoit une panne ou un blocage : <b>1 jour</b> suffit en général (2 en cas de neige ou de grand froid). L\'eau supporte mal la chaleur et le gel.'};
@@ -13901,9 +13909,9 @@ views.creer=()=>{const L=S.z.act,sets=zSets[L],all=zItems(sets),p=zPct(all);
   let h=`<div class="card"><h2>👪 Mon foyer</h2>${zStep('people','Personnes',zPeople())}${zStep('pets','Animaux',zPets())}</div>`
   +`<div class="pseg">${[['m','🏠 Maison'],['c','🚗 Voiture'],['s','🎒 Sac']].map(([k,t])=>`<button class="${L===k?'on':''}" data-act="zz" data-l="${k}">${t}</button>`).join('')}</div>`
   +`<div class="card"><h2>📅 Pour combien de jours ?</h2><div class="zch">${ZDAYS.map(d=>`<button class="${zDays(L)===d?'on':''}" data-act="zd" data-d="${d}">${d} j${ZSUG[L]===d?' ★':''}</button>`).join('')}</div>
-   <p class="small" style="margin:12px 0 0">★ conseillé. ${ZADV[L]}</p>
+   <label class="small" style="display:flex;align-items:center;gap:8px;margin:12px 0 0">Autre durée : <input type="number" min="1" max="365" inputmode="numeric" value="${ZDAYS.includes(zDays(L))?'':zDays(L)}" placeholder="ex. 45" style="width:90px" data-chg="zdn"> jours (jusqu'à 365)</label><p class="small" style="margin:10px 0 0">★ conseillé. ${ZADV[L]}</p>
    <p class="small muted" style="margin:8px 0 0">Les quantités ci-dessous se calculent pour ${zPeople()} personne(s)${zPets()?` et ${zPets()} animal`:''}, sur ${zDays(L)} jour(s).</p></div>`
-  +`<div class="card"><div class="row sp"><h2>${ZN[L]}</h2><b>${p} %</b></div>${zBar(p)}<p class="small muted" style="margin:8px 0 0">${zDone(all)} / ${all.length} éléments cochés. Cochez ce que vous avez déjà ; touchez un nom pour indiquer la quantité et la date de péremption.</p><div class="row" style="margin-top:12px"><button class="btn s g" data-act="zadd">➕ Ajouter un élément</button></div></div>`;
+  +`<div class="card"><div class="row sp"><h2>${ZN[L]}</h2><b>${p} %</b></div>${zBar(p)}${L==='c'?'':zTenirHtml(sets,zDays(L))}<p class="small muted" style="margin:8px 0 0">${zDone(all)} / ${all.length} éléments cochés. Cochez ce que vous avez déjà ; touchez un nom pour indiquer la quantité et la date de péremption.</p><div class="row" style="margin-top:12px"><button class="btn s g" data-act="zadd">➕ Ajouter un élément</button></div></div>`;
   if(L==='c')h+=`<div class="alert w">${carNow()==='hiver'?'❄️ <b>Kit hiver (novembre à mars).</b> L\'eau gèle dans la voiture : ne remplissez pas les bouteilles à ras bord.':'☀️ <b>Kit été (avril à octobre).</b> La chaleur dégrade l\'eau et les médicaments.'}${CARTIPS}</div>`;
   if(L==='c'){const cur=carNow()==='hiver'?'h':'e';
     [['c','🚗 Toute l\'année'],['e','☀️ Kit été'],['h','❄️ Kit hiver']].forEach(([l,t])=>{const it=zItems([l]);h+=`<div class="card"><div class="row sp"><h2>${t}${l===cur?' <span class="chip ok">en ce moment</span>':''}</h2><b>${zDone(it)}/${it.length}</b></div>${zRows(it)}</div>`})}
