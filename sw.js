@@ -1,5 +1,5 @@
 // Service worker : garde une copie complète du kit pour l'ouvrir sans réseau.
-const V = 'survie-mxv4hcp1';
+const V = 'survie-mxv4nj2x';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
