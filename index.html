@@ -13849,6 +13849,7 @@ const ZDAYS=[1,2,3,5,7,14,30,60,90];
 const ZREN={'Eau en bouteilles de 1,5 L':'Eau potable','Riz, pâtes, semoule (paquets de 500 g)':'Féculents : riz, pâtes, semoule'};
 /* conditionnement par défaut d'une catégorie mesurée : [quantité par paquet, unité] */
 const ZDEF={'Eau potable':[1.5,'L'],'Plats cuisinés en conserve':[400,'g'],'Conserves de légumes ou de légumineuses':[400,'g'],'Conserves de poisson ou de viande':[120,'g'],'Féculents : riz, pâtes, semoule':[500,'g'],'Biscuits secs, barres de céréales':[250,'g'],'Fruits secs et oléagineux':[150,'g'],'Pain suédois, biscottes':[250,'g'],'Compotes en gourde, aliments sucrés':[90,'g'],'Lait UHT ou boisson végétale':[1,'L'],'Café, thé, sucre':[500,'g'],'Eau supplémentaire (canicule)':[1.5,'L'],'Barres énergétiques en plus':[50,'g'],'Croquettes ou pâtée':[1000,'g'],'Eau pour l\'animal':[1.5,'L']};
+const ZPACK={'Eau potable':6,'Eau supplémentaire (canicule)':6,'Lait UHT ou boisson végétale':6};
 const ZU={g:1,kg:1000,mL:.001,cL:.01,L:1};
 function zInit(){if(!S.z||typeof S.z!=='object')S.z={};const z=S.z;z.days=Object.assign({m:3,s:3,c:1},z.days||{});z.it=z.it||{};z.cu=z.cu||[];z.st=z.st||[];z.act=z.act||'m';if(!z.seen)z.seen=0;
   if(!z.mig){Object.keys(z.it).forEach(k=>{const s=z.it[k];if(+s.h>0)z.st.push({id:'m'+rid(4),k,q:+s.h,exp:s.x||'',note:''});delete s.h;delete s.x});z.mig=1}
@@ -13861,7 +13862,8 @@ const zDays=l=>S.z.days[l==='e'||l==='h'?'c':l]||1;
 function zNeed(x,l){const q=typeof x[4]==='object'?(x[4][l]||0):x[4],d=zDays(l),p=zPeople(),a=zPets();
   const n={pd:q*p*d,p:q*p,f:q,ad:q*a*d,ap:q*a}[x[3]];return x[2]==='L'?Math.max(.1,Math.ceil(n*10-1e-9)/10):Math.max(1,Math.ceil(n-1e-9))}
 const zMeas=u=>u==='g'||u==='L';
-const zAmt=(e,it)=>{if(!zMeas(it.unit))return +e.q||0;const d=ZDEF[it.name]||[1,it.unit];return (+e.q||0)*(+e.w||d[0])*(ZU[e.u||d[1]]||1)};
+const zAmt=(e,it)=>{if(!zMeas(it.unit))return +e.q||0;const d=ZDEF[it.name]||[1,it.unit];return (+e.q||0)*(+e.b||1)*(+e.w||d[0])*(ZU[e.u||d[1]]||1)};
+function zQtTxt(e,i){const d=ZDEF[i.name]||[1,i.unit],w=fmt(+e.w||d[0],2)+' '+(e.u||d[1]);if(!i.meas)return fmt(+e.q,2)+(i.unit?' '+i.unit:'');if(ZPACK[i.name]){const b=+e.b||1;return b>1?`${fmt(+e.q,2)} pack${+e.q>1?'s':''} de ${b} × ${w}`:`${fmt(+e.q,2)} bouteille${+e.q>1?'s':''} × ${w}`}return `${fmt(+e.q,2)} × ${w}`}
 function zFmt(v,u){if(u==='g')return v>=1000?fmt(v/1000,2)+' kg':fmt(v,0)+' g';if(u==='L')return fmt(v,2)+' L';return fmt(v,2)+(u?' '+u:'')}
 /* éléments d'un ensemble de lettres */
 function zItems(letters){const out=[],by={};S.z.st.forEach(e=>{(by[e.k]=by[e.k]||[]).push(e)});
@@ -13924,7 +13926,7 @@ const ZADV={m:'Recommandation européenne (stratégie de préparation, 2025) : �
  c:'En voiture, on prévoit une panne ou un blocage : <b>1 jour</b> suffit en général (2 en cas de neige ou de grand froid). L\'eau supporte mal la chaleur et le gel.'};
 function zRows(it){const cats=ZCAT.filter(c=>it.some(i=>i.cat===c)).concat([...new Set(it.map(i=>i.cat))].filter(c=>!ZCAT.includes(c)));
   return cats.map(c=>{const l=it.filter(i=>i.cat===c);return `<h3 class="cat">${c} <span class="muted small">${zPct(l)} %</span></h3>`+l.map(i=>{const ok=i.have>=i.need,pc=Math.min(100,Math.round(i.have/i.need*100));
-    return `<div class="zr"><div data-act="zstock" data-k="${esc(i.key)}" style="cursor:pointer"><div class="row sp"><b>${esc(i.name)}</b><span class="small ${ok?'':'muted'}">${zFmt(i.have,i.unit)} / ${zFmt(i.need,i.unit)}</span></div><div class="bar${ok?' full':''}"><i style="width:${pc}%"></i></div></div>${i.ents.map(e=>`<div class="ze" data-act="zeEdit" data-id="${e.id}"><span>${esc(e.n||'(sans nom)')}</span><span class="muted">${i.meas?`${fmt(+e.q,2)} × ${fmt(+e.w||(ZDEF[i.name]||[1])[0],2)} ${e.u||(ZDEF[i.name]||[0,i.unit])[1]}`:`${fmt(+e.q,2)}`}</span></div>`).join('')}</div>`}).join('')}).join('')}
+    return `<div class="zr"><div data-act="zstock" data-k="${esc(i.key)}" style="cursor:pointer"><div class="row sp"><b>${esc(i.name)}</b><span class="small ${ok?'':'muted'}">${zFmt(i.have,i.unit)} / ${zFmt(i.need,i.unit)}</span></div><div class="bar${ok?' full':''}"><i style="width:${pc}%"></i></div></div>${i.ents.map(e=>`<div class="ze" data-act="zeEdit" data-id="${e.id}"><span>${esc(e.n||'(sans nom)')}</span><span class="muted">${zQtTxt(e,i)}</span></div>`).join('')}</div>`}).join('')}).join('')}
 views.creer=()=>{if(S.z.per)return zPerPage();const L=S.z.act,sets=zSets[L],all=zItems(sets),p=zPct(all);
   let h=`<div class="card"><h2>👪 Mon foyer</h2>${zStep('people','Personnes',zPeople())}${zStep('pets','Animaux',zPets())}</div>`
   +`<div class="pseg">${[['m','🏠 Maison'],['c','🚗 Voiture'],['s','🎒 Sac']].map(([k,t])=>`<button class="${L===k?'on':''}" data-act="zz" data-l="${k}">${t}</button>`).join('')}</div>`
@@ -13940,7 +13942,8 @@ views.creer=()=>{if(S.z.per)return zPerPage();const L=S.z.act,sets=zSets[L],all=
 
 acts.closeModal=()=>closeModal();
 function zQtyFields(i,e){const d=ZDEF[i.name]||[1,i.unit],w=e&&e.w?e.w:d[0],u=e&&e.u?e.u:d[1],opts=i.unit==='g'?['g','kg']:['mL','cL','L'];
-  return `<label>${i.meas?'Nombre de paquets, bouteilles ou boîtes':'Quantité'+(i.unit?' ('+esc(i.unit)+')':'')}<input id="zq" type="number" min="0" step="any" inputmode="decimal" value="${e&&e.q?e.q:1}"></label>`+(i.meas?`<div class="row" style="gap:8px;align-items:flex-end"><label style="flex:1">Contenu de chaque paquet<input id="zw" type="number" min="0" step="any" inputmode="decimal" value="${w}"></label><label>Unité<select id="zu">${opts.map(o=>`<option${o===u?' selected':''}>${o}</option>`).join('')}</select></label></div>`:'')}
+  const pk=!!ZPACK[i.name];
+  return `<label>${pk?'Nombre de packs':i.meas?'Nombre de paquets ou de boîtes':'Quantité'+(i.unit?' ('+esc(i.unit)+')':'')}<input id="zq" type="number" min="0" step="any" inputmode="decimal" value="${e&&e.q?e.q:1}"></label>`+(pk?`<label>Bouteilles par pack<input id="zb" type="number" min="1" step="1" inputmode="numeric" value="${e&&e.b?e.b:(e?1:ZPACK[i.name])}"></label>`:'')+(i.meas?`<div class="row" style="gap:8px;align-items:flex-end"><label style="flex:1">${pk?'Contenu d\'une bouteille':'Contenu de chaque paquet'}<input id="zw" type="number" min="0" step="any" inputmode="decimal" value="${w}"></label><label>Unité<select id="zu">${opts.map(o=>`<option${o===u?' selected':''}>${o}</option>`).join('')}</select></label></div>`:'')}
 function zAllItems(){return zItems(['m','s','c','e','h'])}
 acts.zstock=a=>{const L=S.z.act,it=zItems(zSets[L]),car=L==='c',cats=[...new Set(it.map(i=>i.cat))],keep={n:$('#zn')?$('#zn').value:'',q:$('#zq')?$('#zq').value:''};
   let k=(a&&a.dataset&&a.dataset.k)||($('#zk')&&$('#zk').value)||it[0].key;const i=it.find(x=>x.key===k)||it[0];k=i.key;
@@ -13949,11 +13952,11 @@ acts.zstock=a=>{const L=S.z.act,it=zItems(zSets[L]),car=L==='c',cats=[...new Set
   <p class="small muted">Les dates de péremption se saisissent ensuite, lot par lot, avec le bouton « Péremption » en bas de la liste.</p><div class="row" style="margin-top:12px"><button class="btn" data-act="zstockSave">Ajouter</button><button class="btn g" data-act="closeModal">Annuler</button></div>`)};
 acts.zcat=t=>acts.zstock({dataset:{k:t.value}});
 acts.zstockSave=()=>{const k=$('#zk').value,q=+$('#zq').value;if(!(q>0)){toast('Indiquez une quantité');return}
-  const e={id:'e'+Date.now().toString(36)+rid(2),k,n:$('#zn').value.trim(),q,exp:''};if($('#zw')){e.w=+$('#zw').value||0;e.u=$('#zu').value}
+  const e={id:'e'+Date.now().toString(36)+rid(2),k,n:$('#zn').value.trim(),q,exp:''};if($('#zw')){e.w=+$('#zw').value||0;e.u=$('#zu').value}if($('#zb'))e.b=Math.max(1,+$('#zb').value||1);
   S.z.st.push(e);S.z.seen=1;save();closeModal();render()};
 acts.zeEdit=a=>{const e=S.z.st.find(x=>x.id===a.dataset.id);if(!e)return;const i=zAllItems().find(x=>x.key===e.k);if(!i)return;
   modal(`<h2>${esc(e.n||i.name)}</h2><p class="muted small">Catégorie : ${esc(i.name)}</p><label>Nom<input id="zn" type="text" value="${esc(e.n||'')}"></label>${zQtyFields(i,e)}<div class="row" style="margin-top:12px"><button class="btn" data-act="zeSave" data-id="${e.id}">Enregistrer</button><button class="btn g" data-act="zeDel" data-id="${e.id}">Retirer du stock</button><button class="btn g" data-act="closeModal">Fermer</button></div>`)};
-acts.zeSave=a=>{const e=S.z.st.find(x=>x.id===a.dataset.id);if(!e)return;e.n=$('#zn').value.trim();e.q=Math.max(0,+$('#zq').value||0);if($('#zw')){e.w=+$('#zw').value||0;e.u=$('#zu').value}save();closeModal();render()};
+acts.zeSave=a=>{const e=S.z.st.find(x=>x.id===a.dataset.id);if(!e)return;e.n=$('#zn').value.trim();e.q=Math.max(0,+$('#zq').value||0);if($('#zw')){e.w=+$('#zw').value||0;e.u=$('#zu').value}if($('#zb'))e.b=Math.max(1,+$('#zb').value||1);save();closeModal();render()};
 acts.zeDel=a=>{S.z.st=S.z.st.filter(x=>x.id!==a.dataset.id);save();closeModal();render()};
 /* ---- Page « Péremption » : un tableau, lot par lot ---- */
 acts.zper1=()=>{S.ui.tab='creer';S.z.per=1;save();render()};
@@ -13962,12 +13965,12 @@ acts.zdate=t=>{const e=S.z.st.find(x=>x.id===t.dataset.id);if(e){e.exp=t.value;s
 acts.zsplit=a=>{const e=S.z.st.find(x=>x.id===a.dataset.id);if(!e||!(+e.q>1))return;e.q=+e.q-1;S.z.st.push(Object.assign({},e,{id:'e'+Date.now().toString(36)+rid(2),q:1}));save();const y=scrollY;render();scrollTo(0,y)};
 function zPerPage(){const lots=zPerLots(),zl=l=>l==='e'||l==='h'||l==='c'?'c':l,order={m:0,c:1,s:2};
   lots.sort((a,b)=>order[zl(a.i.l)]-order[zl(b.i.l)]||a.i.cat.localeCompare(b.i.cat)||(a.e.n||a.i.name).localeCompare(b.e.n||b.i.name));
-  let last='',h=`<button class="btn s g" data-act="zper0" style="margin-bottom:12px">‹ Retour au stock</button><div class="card"><h2>📅 Péremption</h2><p class="small muted" style="margin:6px 0 0">Indiquez la date de chaque lot. Si vos paquets n'ont pas tous la même date, touchez <b>Séparer</b> : un paquet part dans une nouvelle ligne.</p>${zNoDate()?`<p class="small" style="margin:8px 0 0;color:var(--bad)">⚠ ${zNoDate()} lot(s) sans date.</p>`:''}</div>`;
+  let last='',h=`<button class="btn s g" data-act="zper0" style="margin-bottom:12px">‹ Retour au stock</button><div class="card"><h2>📅 Péremption</h2><p class="small muted" style="margin:6px 0 0">Indiquez la date de chaque lot. Si vos paquets n'ont pas tous la même date, touchez <b>Séparer</b> : un paquet (ou un pack d'eau) part dans une nouvelle ligne. La date vaut pour le pack entier.</p>${zNoDate()?`<p class="small" style="margin:8px 0 0;color:var(--bad)">⚠ ${zNoDate()} lot(s) sans date.</p>`:''}</div>`;
   if(!lots.length)return h+`<div class="card"><p class="muted">Aucun aliment saisi pour l'instant. Ajoutez-en avec « Ajouter au stock ».</p></div>`;
   h+='<div class="card">';
   lots.forEach(({e,i})=>{const z=zl(i.l),zn=z==='c'?'🚗 Voiture'+(i.l==='e'?' · kit été':i.l==='h'?' · kit hiver':''):z==='m'?'🏠 Maison':'🎒 Sac';
     if(zn!==last){h+=`<h3 class="cat">${zn}</h3>`;last=zn}
-    const qt=i.meas?`${fmt(+e.q,2)} × ${fmt(+e.w||(ZDEF[i.name]||[1])[0],2)} ${e.u||(ZDEF[i.name]||[0,i.unit])[1]}`:`${fmt(+e.q,2)} ${i.unit||''}`;
+    const qt=zQtTxt(e,i);
     h+=`<div class="zp2"><div><b>${esc(e.n||i.name)}</b><br><small class="muted">${esc(i.name)} · ${qt}</small></div><div class="zp2r"><input type="date" value="${esc(e.exp||'')}" data-chg="zdate" data-id="${e.id}" aria-label="Date de péremption">${+e.q>1?`<button class="btn s g" data-act="zsplit" data-id="${e.id}">Séparer</button>`:''}</div></div>`});
   return h+'</div>'}
 acts.zoff=a=>{const st=S.z.it[a.dataset.k]=S.z.it[a.dataset.k]||{};st.off=1;save();closeModal();toast('Retiré de la liste');render()};
