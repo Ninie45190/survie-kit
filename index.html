@@ -13770,10 +13770,10 @@ const ZCATALOG=[
 ['Eau potable','Eau et nourriture','L','pd',{m:3,s:1.5,c:1.5},'msc',1],
 ['Plats cuisinés en conserve','Eau et nourriture','g','pd',400,'ms',1],
 ['Soupes et bouillons','Eau et nourriture','L','pd',.5,'ms',1],
-['Conserves de légumes ou de légumineuses','Eau et nourriture','g','pd',200,'m',1],
-['Conserves de poisson ou de viande','Eau et nourriture','g','pd',100,'ms',1],
-['Féculents : riz, pâtes, semoule','Eau et nourriture','g','pd',125,'m',1],
-['Biscuits secs, barres de céréales','Eau et nourriture','g','pd',100,'msc',1],
+['Conserves de légumes ou de légumineuses','Eau et nourriture','g','pd',400,'m',1],
+['Conserves de poisson ou de viande','Eau et nourriture','g','pd',200,'ms',1],
+['Féculents : riz, pâtes, semoule','Eau et nourriture','g','pd',200,'m',1],
+['Biscuits secs, barres de céréales','Eau et nourriture','g','pd',60,'msc',1],
 ['Fruits secs et oléagineux','Eau et nourriture','g','pd',40,'msc',1],
 ['Pain suédois, biscottes','Eau et nourriture','g','pd',60,'m',1],
 ['Compotes en gourde, aliments sucrés','Eau et nourriture','g','pd',100,'ms',1],
@@ -13878,20 +13878,24 @@ function zItems(letters){const out=[],by={};S.z.st.forEach(e=>{(by[e.k]=by[e.k]|
 const zSets={m:['m'],s:['s'],c:['c','e','h'],e:['c','e'],h:['c','h']};
 const zPct=it=>it.length?Math.round(it.reduce((a,i)=>a+Math.min(1,i.have/i.need),0)/it.length*100):0;
 const zDone=it=>it.filter(i=>i.have>=i.need).length;
-/* kcal par gramme (ou par litre) : valeurs moyennes */
+/* Modèle de repas (crise) : un repas salé = féculents OU légumes + protéines, ou bien un plat cuisiné / une soupe seuls.
+   Par personne et par jour : 2 repas salés + 1 petit-déjeuner sucré. */
+const ZROLE={'Plats cuisinés en conserve':'complet','Soupes et bouillons':'complet','Conserves de légumes ou de légumineuses':'base','Féculents : riz, pâtes, semoule':'base','Conserves de poisson ou de viande':'prot','Biscuits secs, barres de céréales':'sucre','Pain suédois, biscottes':'sucre','Compotes en gourde, aliments sucrés':'sucre','Fruits secs et oléagineux':'sucre','Barres énergétiques en plus':'sucre'};
+const ZKCAL=ZROLE;
+/* quantité (g) qui fait une portion */
+const ZPORT={'Plats cuisinés en conserve':400,'Conserves de légumes ou de légumineuses':200,'Féculents : riz, pâtes, semoule':100,'Conserves de poisson ou de viande':100,'Biscuits secs, barres de céréales':60,'Pain suédois, biscottes':60,'Compotes en gourde, aliments sucrés':90,'Fruits secs et oléagineux':40,'Barres énergétiques en plus':50};
 const ZREPAS={'Soupes et bouillons':1};
-const ZKCAL={'Soupes et bouillons':400,'Plats cuisinés en conserve':1,'Conserves de légumes ou de légumineuses':.45,'Conserves de poisson ou de viande':1.8,'Féculents : riz, pâtes, semoule':3.5,'Biscuits secs, barres de céréales':4.5,'Fruits secs et oléagineux':4.5,'Pain suédois, biscottes':3.8,'Compotes en gourde, aliments sucrés':.75,'Lait UHT ou boisson végétale':640,'Barres énergétiques en plus':4};
-/* Combien de temps je tiens, d'après ce que j'ai vraiment en stock */
-/* repas représentés par un lot : la valeur saisie, sinon 1 pour une soupe, sinon d'après les calories (1 repas = un tiers de la ration du jour) */
-function zMeals(e,i){if(!ZKCAL[i.name])return null;if(+e.r>0)return (+e.q||0)*e.r;if(ZREPAS[i.name])return (+e.q||0)*ZREPAS[i.name];return zAmt(e,i)*ZKCAL[i.name]/(Math.max(500,+S.profile.kcalDay||2000)/3)}
-const zMealsOf=i=>ZKCAL[i.name]?i.ents.reduce((a,e)=>a+zMeals(e,i),0):0;
-function zTenir(letters){const it=zItems(letters),p=zPeople(),pets=zPets(),sum=f=>it.reduce((a,i)=>a+f(i),0);
-  const L=sum(i=>/^Eau (potable|supplémentaire)/.test(i.name)?i.have:0),wd=Math.max(1,+S.profile.waterDay||3),
-  kc=sum(zMealsOf),kd=Math.max(500,+S.profile.kcalDay||2000),cr=it.find(i=>i.name==='Croquettes ou pâtée');
-  return{L,drink:L/(p*wd/2),all:L/(p*wd),food:kc/(p*3),meals:kc,pet:cr&&pets?cr.have/(pets*250):null}}
+const ZRL={complet:'repas',base:'portions de féculents ou légumes',prot:'portions de protéines',sucre:'petits-déjeuners'};
+/* portions représentées par un lot : la valeur saisie, sinon 1 par soupe, sinon d'après le poids */
+function zMeals(e,i){const n=i.name;if(!ZROLE[n])return null;if(+e.r>0)return (+e.q||0)*e.r;if(ZREPAS[n])return (+e.q||0)*ZREPAS[n];return zAmt(e,i)/ZPORT[n]}
+const zMealsOf=i=>ZROLE[i.name]?i.ents.reduce((a,e)=>a+zMeals(e,i),0):0;
+function zTenir(letters){const it=zItems(letters),p=zPeople(),pets=zPets(),sum=f=>it.reduce((a,i)=>a+f(i),0),role=r=>sum(i=>ZROLE[i.name]===r?zMealsOf(i):0);
+  const L=sum(i=>/^Eau (potable|supplémentaire)/.test(i.name)?i.have:0),wd=Math.max(1,+S.profile.waterDay||3),cr=it.find(i=>i.name==='Croquettes ou pâtée'),
+  complet=role('complet'),base=role('base'),prot=role('prot'),sweet=role('sucre'),salty=complet+Math.min(base,prot);
+  return{L,drink:L/(p*wd/2),all:L/(p*wd),food:salty/(p*2),salty,sweet,sweetDays:sweet/p,base,prot,miss:base>prot?Math.floor(base-prot):0,pet:cr&&pets?cr.have/(pets*250):null}}
 const zJ=n=>n>=100?'100 j et +':fmt(n,1)+' j';
-function zTenirHtml(letters,D){const t=zTenir(letters),c=n=>n>=D?'ok':n>=D/2?'mid':'bad';
-  return `<div class="small" style="margin:8px 0 0;line-height:1.7"><div>💧 Boire : <b>${zJ(t.drink)}</b> <span class="muted">(${fmt(t.L,0)} L en stock)</span></div><div>🚿 Boire, cuisiner et se laver : <b>${zJ(t.all)}</b></div><div>🥫 Se nourrir : <b>${zJ(t.food)}</b> <span class="muted">(≈ ${fmt(t.meals,0)} repas en stock, 3 repas par personne et par jour)</span></div>${t.pet!==null?`<div>🐾 Nourriture de l'animal : <b>${zJ(t.pet)}</b></div>`:''}<div class="muted">Objectif : ${D} j. Estimation d'après les quantités saisies.</div></div>`}
+function zTenirHtml(letters,D){const t=zTenir(letters);
+  return `<div class="small" style="margin:8px 0 0;line-height:1.7"><div>💧 Boire : <b>${zJ(t.drink)}</b> <span class="muted">(${fmt(t.L,0)} L en stock)</span></div><div>🚿 Boire, cuisiner et se laver : <b>${zJ(t.all)}</b></div><div>🍽 Repas salés : <b>${zJ(t.food)}</b> <span class="muted">(${fmt(t.salty,0)} repas, 2 par personne et par jour)</span></div>${t.miss>0?`<div class="muted">Il manque des protéines pour compléter ${t.miss} portion(s) de féculents ou légumes.</div>`:''}<div>☕ Petits-déjeuners sucrés : <b>${zJ(t.sweetDays)}</b> <span class="muted">(${fmt(t.sweet,0)}, 1 par personne et par jour)</span></div>${t.pet!==null?`<div>🐾 Nourriture de l'animal : <b>${zJ(t.pet)}</b></div>`:''}<div class="muted">Objectif : ${D} j. Repas salé = féculents ou légumes + protéines, ou plat cuisiné, ou soupe. Estimation d'après les quantités saisies.</div></div>`}
 const zRel=n=>n<0?`périmé depuis ${-n} j`:n===0?'périme aujourd\'hui':`dans ${n} j`;
 function zExpiring(){const out=[],by={};zItems(['m','s','c','e','h']).forEach(i=>by[i.key]=i);S.z.st.forEach(e=>{const i=by[e.k];if(!i||!e.exp||!(+e.q>0))return;const n=dleft(e.exp);if(n!==null&&n<=60)out.push({i:Object.assign({},i,{name:(e.n||i.name)}),n,q:e.q})});return out.sort((a,b)=>a.n-b.n)}
 function zPerLots(){const by={};zItems(['m','s','c','e','h']).forEach(i=>by[i.key]=i);return S.z.st.filter(e=>by[e.k]&&by[e.k].x&&+e.q>0).map(e=>({e,i:by[e.k]}))}
@@ -13931,7 +13935,7 @@ const ZADV={m:'Recommandation européenne (stratégie de préparation, 2025) : �
  c:'En voiture, on prévoit une panne ou un blocage : <b>1 jour</b> suffit en général (2 en cas de neige ou de grand froid). L\'eau supporte mal la chaleur et le gel.'};
 function zRows(it){const cats=ZCAT.filter(c=>it.some(i=>i.cat===c)).concat([...new Set(it.map(i=>i.cat))].filter(c=>!ZCAT.includes(c)));
   return cats.map(c=>{const l=it.filter(i=>i.cat===c);return `<h3 class="cat">${c} <span class="muted small">${zPct(l)} %</span></h3>`+l.map(i=>{const ok=i.have>=i.need,pc=Math.min(100,Math.round(i.have/i.need*100));
-    return `<div class="zr"><div data-act="zstock" data-k="${esc(i.key)}" style="cursor:pointer"><div class="row sp"><b>${esc(i.name)}</b><span class="small ${ok?'':'muted'}">${zFmt(i.have,i.unit)} / ${zFmt(i.need,i.unit)}${ZKCAL[i.name]?` · ${fmt(zMealsOf(i),1)} repas`:''}</span></div><div class="bar${ok?' full':''}"><i style="width:${pc}%"></i></div></div>${i.ents.map(e=>`<div class="ze" data-act="zeEdit" data-id="${e.id}"><span>${esc(e.n||'(sans nom)')}</span><span class="muted">${zQtTxt(e,i)}${ZKCAL[i.name]?` · ≈ ${fmt(zMeals(e,i),1)} repas`:''}</span></div>`).join('')}</div>`}).join('')}).join('')}
+    return `<div class="zr"><div data-act="zstock" data-k="${esc(i.key)}" style="cursor:pointer"><div class="row sp"><b>${esc(i.name)}</b><span class="small ${ok?'':'muted'}">${zFmt(i.have,i.unit)} / ${zFmt(i.need,i.unit)}${ZROLE[i.name]?` · ${fmt(zMealsOf(i),1)} ${ZRL[ZROLE[i.name]]}`:''}</span></div><div class="bar${ok?' full':''}"><i style="width:${pc}%"></i></div></div>${i.ents.map(e=>`<div class="ze" data-act="zeEdit" data-id="${e.id}"><span>${esc(e.n||'(sans nom)')}</span><span class="muted">${zQtTxt(e,i)}${ZROLE[i.name]?` · ≈ ${fmt(zMeals(e,i),1)} ${ZRL[ZROLE[i.name]]}`:''}</span></div>`).join('')}</div>`}).join('')}).join('')}
 views.creer=()=>{if(S.z.per)return zPerPage();const L=S.z.act,sets=zSets[L],all=zItems(sets),p=zPct(all);
   let h=`<div class="card"><h2>👪 Mon foyer</h2>${zStep('people','Personnes',zPeople())}${zStep('pets','Animaux',zPets())}</div>`
   +`<div class="pseg">${[['m','🏠 Maison'],['c','🚗 Voiture'],['s','🎒 Sac']].map(([k,t])=>`<button class="${L===k?'on':''}" data-act="zz" data-l="${k}">${t}</button>`).join('')}</div>`
@@ -13948,7 +13952,7 @@ views.creer=()=>{if(S.z.per)return zPerPage();const L=S.z.act,sets=zSets[L],all=
 acts.closeModal=()=>closeModal();
 function zQtyFields(i,e){const d=ZDEF[i.name]||[1,i.unit],w=e&&e.w?e.w:d[0],u=e&&e.u?e.u:d[1],opts=i.unit==='g'?(i.name==='Café, thé, sucre'?['g','kg','sachets','dosettes']:['g','kg']):['mL','cL','L'];
   const pk=!!ZPACK[i.name],meal=!!ZKCAL[i.name];
-  return `<label>${pk?'Nombre de packs':i.meas?'Nombre de paquets ou de boîtes':'Quantité'+(i.unit?' ('+esc(i.unit)+')':'')}<input id="zq" type="number" min="0" step="any" inputmode="decimal" value="${e&&e.q?e.q:1}"></label>`+(pk?`<label>Bouteilles par pack<input id="zb" type="number" min="1" step="1" inputmode="numeric" value="${e&&e.b?e.b:(e?1:ZPACK[i.name])}"></label>`:'')+(i.meas?`<div class="row" style="gap:8px;align-items:flex-end"><label style="flex:1">${pk?'Contenu d\'une bouteille':'Contenu de chaque paquet'}<input id="zw" type="number" min="0" step="any" inputmode="decimal" value="${w}"></label><label>Unité<select id="zu">${opts.map(o=>`<option${o===u?' selected':''}>${o}</option>`).join('')}</select></label></div>${meal?`<label>Repas par ${pk?'pack':'paquet ou boîte'} <span class="muted">(facultatif)</span><input id="zr" type="number" min="0" step="any" inputmode="decimal" value="${e&&e.r?e.r:''}" placeholder="${ZREPAS[i.name]?ZREPAS[i.name]+' (une soupe suffit à un repas)':'calculé d\'après le poids'}"></label>`:''}${i.name==='Café, thé, sucre'?'<p class="small muted">Pour la jauge : 1 sachet de thé compte pour 2 g, 1 dosette de café pour 7 g.</p>':''}`:'')}
+  return `<label>${pk?'Nombre de packs':i.meas?'Nombre de paquets ou de boîtes':'Quantité'+(i.unit?' ('+esc(i.unit)+')':'')}<input id="zq" type="number" min="0" step="any" inputmode="decimal" value="${e&&e.q?e.q:1}"></label>`+(pk?`<label>Bouteilles par pack<input id="zb" type="number" min="1" step="1" inputmode="numeric" value="${e&&e.b?e.b:(e?1:ZPACK[i.name])}"></label>`:'')+(i.meas?`<div class="row" style="gap:8px;align-items:flex-end"><label style="flex:1">${pk?'Contenu d\'une bouteille':'Contenu de chaque paquet'}<input id="zw" type="number" min="0" step="any" inputmode="decimal" value="${w}"></label><label>Unité<select id="zu">${opts.map(o=>`<option${o===u?' selected':''}>${o}</option>`).join('')}</select></label></div>${meal?`<label>${ZRL[ZROLE[i.name]][0].toUpperCase()+ZRL[ZROLE[i.name]].slice(1)} par ${pk?'pack':'paquet ou boîte'} <span class="muted">(facultatif)</span><input id="zr" type="number" min="0" step="any" inputmode="decimal" value="${e&&e.r?e.r:''}" placeholder="${ZREPAS[i.name]?ZREPAS[i.name]+' (une soupe suffit à un repas)':'calculé d\'après le poids ('+ZPORT[i.name]+' g par portion)'}"></label>`:''}${i.name==='Café, thé, sucre'?'<p class="small muted">Pour la jauge : 1 sachet de thé compte pour 2 g, 1 dosette de café pour 7 g.</p>':''}`:'')}
 function zAllItems(){return zItems(['m','s','c','e','h'])}
 acts.zstock=a=>{const L=S.z.act,it=zItems(zSets[L]),car=L==='c',cats=[...new Set(it.map(i=>i.cat))],keep={n:$('#zn')?$('#zn').value:'',q:$('#zq')?$('#zq').value:''};
   let k=(a&&a.dataset&&a.dataset.k)||($('#zk')&&$('#zk').value)||it[0].key;const i=it.find(x=>x.key===k)||it[0];k=i.key;
